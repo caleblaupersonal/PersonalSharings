@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="" xml:lang="">
+  <head>
+    <title>DP&amp;A Technical Session</title>
+    <meta charset="utf-8" />
+    <meta name="author" content="Caleb Lau" />
+    <meta name="date" content="2023-06-16" />
+    <script src="libs/header-attrs/header-attrs.js"></script>
+    <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
+  </head>
+  <body>
+    <textarea id="source">
+class: center, middle, inverse, title-slide
+
+.title[
+# DP&amp;A Technical Session
+]
+.subtitle[
+## Introduction to Metaprogramming
+]
+.author[
+### Caleb Lau
+]
+.institute[
+### Ministry for the Environment
+]
+.date[
+### 2023-06-16
+]
+
+---
+
+
+
+
+
+
+---
+class: center, middle
+
+# A Taste of Metaprogramming
+
+### /ˈmɛtə-pɹəʊɡɹəmɪŋ/
+
+???
+
+no expert- confused on technical
+identify usage
+explore implement opportunity
+learn together :)
+
+---
+
+# A few things to keep in mind
+
+- Assume fairly familiar with basic concepts- variable, functions, arguments, pipe
+- Talking in tidyverse language
+- Attempt to use formal language/ terminologies
+- Use of my own conventions `|&gt;` and `=`
+- Feel free to stop me any time during the presentation :) 
+
+???
+
+- NA
+- functions from tidyverse, I started R in dplyr
+- again, not an expert, **bold** formal terms
+- native pipe, assign
+- cant see chat or your face
+
+---
+
+# Outline
+
+### Prerequisite
+
+### What is Metaprogramming?
+
+### What can I do with it?
+
+### Where is it used?
+
+### Where can I use it?
+
+
+???
+
+HOW will be shown in code
+WHY bc its powerful &amp; understand more about R
+
+---
+class: inverse, center, middle
+
+# Prerequisite
+### Lexical Scoping
+### First-Class Function
+
+---
+
+## Environments
+
+**Lexical scoping** exercise
+
+
+```r
+a = 10
+* print(a)
+
+foo = function(a){a = 100; a}
+* print(foo(a))
+
+a = 1
+* print(a)
+
+foo2 = function(a){"a"}
+* print(foo2(a))
+```
+
+--
+
+
+```
+## [1] 10
+```
+
+```
+## [1] 100
+```
+
+```
+## [1] 1
+```
+
+```
+## [1] "a"
+```
+
+???
+Mention because of data masking in tidy eval
+
+---
+
+## Functional programming
+
+**Functionals** example
+
+
+```r
+#function factory
+power_func_factory = function(exp){
+  foo = function(x) x ^ exp
+}
+
+#custom functions
+square_func = power_func_factory(2)
+
+#usage
+square_func(4)
+```
+
+```
+## [1] 16
+```
+
+
+```r
+*power_func_factory(1 / 2)(4)
+```
+
+--
+
+
+```
+## [1] 2
+```
+
+???
+
+use of consecutive parenthesis
+Mention to understand first hand function property
+
+---
+class: inverse, center, middle
+
+# What is Metaprogramming
+
+---
+class: middle
+
+**Metaprogramming** is the idea that code is data that can be inspected and modified programmatically. 
+
+Closely related to metaprogramming is **Non-Standard Evaluation (NSE)**. 
+
+In Base R, it allows the use of `library(purrr)` instead of `library("purrr")`.
+
+The use of **tidy evaluation** in the `tidyverse` is a form of NSE.
+
+In `tidyverse`, it allows the use of `mtcars %&gt;% select(mpg)`. Conversely, it requires special operators like `!!` and `:=` to work around.
+
+
+???
+
+Back to the fundamentals of understanding 'WHAT is code'
+
+---
+
+The best place to learn metaprogramming in R is [Advanced R- Hadley Wickham](https://adv-r.hadley.nz/metaprogramming.html)
+
+Chapter 17 - 21.
+Requires familiarity of Foundations Chapter
+![](./img/metaprog-advr-scrnshot.png)
+---
+
+## Code is data
+
+We can capture code. Captured code is called **expression**
+
+```r
+2 + 3
+```
+
+```
+## [1] 5
+```
+
+```r
+expr(2 + 3)
+```
+
+```
+## 2 + 3
+```
+
+---
+
+
+### Expression is an umbrella term
+Its components are
+- **Constants** - `TRUE`, `2`, `"hi"`
+- **Symbols** - `a`, `mean`
+- **Calls** - `expr(a &lt;- mean(1:4) - 3)`
+
+
+```r
+is_syntactic_literal(expr(2))
+```
+
+```
+## [1] TRUE
+```
+
+```r
+is.symbol(expr(a))
+```
+
+```
+## [1] TRUE
+```
+
+```r
+is.call(expr(a &lt;- mean(1:4) - 3))
+```
+
+```
+## [1] TRUE
+```
+---
+
+## Code is tree
+
+This tree is called **abstract syntax tree**
+
+```r
+lobstr::ast(2 + 3)
+```
+
+```
+## █─`+` 
+## ├─2 
+## └─3
+```
+
+```r
+lobstr::ast(a &lt;- 2 + 3)
+```
+
+```
+## █─`&lt;-` 
+## ├─a 
+## └─█─`+` 
+##   ├─2 
+##   └─3
+```
+???
+
+use lobstr is for visualising r data structures and understanding memory allocation etc
+infix function can be called in a prefix form, easier to understand
+
+---
+
+### Operator precedence
+
+The set of rules that governs the constructs of an **expression** is known as a **grammar**.
+
+
+```r
+lobstr::ast(!1 + 4 / 2 - 2)
+```
+
+```
+## █─`!` 
+## └─█─`-` 
+##   ├─█─`+` 
+##   │ ├─1 
+##   │ └─█─`/` 
+##   │   ├─4 
+##   │   └─2 
+##   └─2
+```
+Rules shown here: 
+- `/` and `+` obeys the order of mathematics
+- **left-associativity** applies
+- `!` (negation)  has lower precedence than mathematical operators
+
+Refer `?Syntax` for the precedence of operators 
+
+
+---
+class: inverse, center, middle
+
+# What can I do with it?
+
+???
+
+Construct and Manipulate code
+
+---
+
+## Parsing code
+To turn a **string** into an **expression**
+
+```r
+code_strg = paste("a", "&lt;-", "2", "+", "3")
+str(code_strg)
+```
+
+```
+##  chr "a &lt;- 2 + 3"
+```
+
+```r
+code_expr = parse_expr(code_strg)
+str(code_expr)
+```
+
+```
+##  language a &lt;- 2 + 3
+```
+???
+
+imo, quickest win
+given expr is data type, do conversion
+
+---
+
+## Constructing code
+To programmatically create an **expression**, instead of converting between data types
+
+```r
+call2(.fn = "+", expr(2), expr(3))
+```
+
+```
+## 2 + 3
+```
+
+```r
+call2(.fn = "mean", expr(1:5))
+```
+
+```
+## mean(1:5)
+```
+
+```r
+call2(.fn = "print", expr("Hello, World!"))
+```
+
+```
+## print("Hello, World!")
+```
+
+???
+
+I shy away from
+
+---
+
+## Manipulating code
+To alter existing calls
+
+```r
+# fit linear model
+lm1 = lm(cyl ~ mpg + disp + hp, 
+         data = mtcars)
+summary(lm1)
+```
+
+```
+## 
+## Call:
+*## lm(formula = cyl ~ mpg + disp + hp, data = mtcars)
+## 
+## Residuals:
+##      Min       1Q   Median       3Q      Max 
+## -1.03475 -0.62404 -0.02551  0.46270  1.07624 
+## 
+## Coefficients:
+##              Estimate Std. Error t value Pr(&gt;|t|)   
+## (Intercept)  4.764199   1.303465   3.655  0.00105 **
+## mpg         -0.063581   0.041299  -1.540  0.13490   
+## disp         0.007446   0.002070   3.598  0.00122 **
+## hp           0.006699   0.003149   2.127  0.04233 * 
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 
+## Residual standard error: 0.6954 on 28 degrees of freedom
+## Multiple R-squared:  0.8631,	Adjusted R-squared:  0.8484 
+## F-statistic: 58.83 on 3 and 28 DF,  p-value: 3.298e-12
+```
+
+---
+
+```r
+# alter lm() call to use glm() instead
+func_call = lm1$call
+func_call[1] = expr(glm())
+
+# fit glm model
+glm1 = eval(func_call)
+summary(glm1)
+```
+
+```
+## 
+## Call:
+*## glm(formula = cyl ~ mpg + disp + hp, data = mtcars)
+## 
+## Deviance Residuals: 
+##      Min        1Q    Median        3Q       Max  
+## -1.03475  -0.62404  -0.02551   0.46270   1.07624  
+## 
+## Coefficients:
+##              Estimate Std. Error t value Pr(&gt;|t|)   
+## (Intercept)  4.764199   1.303465   3.655  0.00105 **
+## mpg         -0.063581   0.041299  -1.540  0.13490   
+## disp         0.007446   0.002070   3.598  0.00122 **
+## hp           0.006699   0.003149   2.127  0.04233 * 
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+## 
+## (Dispersion parameter for gaussian family taken to be 0.4835401)
+## 
+##     Null deviance: 98.875  on 31  degrees of freedom
+## Residual deviance: 13.539  on 28  degrees of freedom
+## AIC: 73.287
+## 
+## Number of Fisher Scoring iterations: 2
+```
+
+???
+
+use of eval() to evaluate expr
+
+---
+
+## Manipulate behaviour
+To control point of evaluation, to ensure evaluation happens in the right environment 
+
+
+```r
+main_func = function(x, ...){
+  x + sub_func(...)
+}
+
+sub_func = function(a = 1, b = 2){
+  sum(a, b)
+}
+
+main_func(x = 5)
+```
+
+```
+## [1] 8
+```
+
+```r
+main_func(x = 5, a = 0, b = 1)
+```
+
+```
+## [1] 6
+```
+??? 
+
+Allows flexibility and leaves variable arguments to the highest (user) level 
+
+---
+class: inverse, center, middle
+
+# Where can I use it?
+
+???
+
+It really is up to you!
+
+---
+
+## Cases you might already been using
+
+
+```r
+library(dplyr)
+mtcars |&gt; select(cyl) |&gt; head()
+```
+
+```
+##                   cyl
+## Mazda RX4           6
+## Mazda RX4 Wag       6
+## Datsun 710          4
+## Hornet 4 Drive      6
+## Hornet Sportabout   8
+## Valiant             6
+```
+
+---
+
+
+```r
+var = "cyl2"
+mtcars |&gt; 
+  mutate(!! var := cyl*2) |&gt; 
+  head()
+```
+
+```
+##                    mpg cyl disp  hp drat    wt  qsec vs am gear carb cyl2
+## Mazda RX4         21.0   6  160 110 3.90 2.620 16.46  0  1    4    4   12
+## Mazda RX4 Wag     21.0   6  160 110 3.90 2.875 17.02  0  1    4    4   12
+## Datsun 710        22.8   4  108  93 3.85 2.320 18.61  1  1    4    1    8
+## Hornet 4 Drive    21.4   6  258 110 3.08 3.215 19.44  1  0    3    1   12
+## Hornet Sportabout 18.7   8  360 175 3.15 3.440 17.02  0  0    3    2   16
+## Valiant           18.1   6  225 105 2.76 3.460 20.22  1  0    3    1   12
+```
+
+---
+
+## Where I (Caleb) have used it in the past
+
+![](./img/livedemo.png)
+
+???
+
+Show you a few ways I could think of on top of the ones that we've already used
+
+---
+class: center, middle
+
+# Questions and Discussions   
+
+--- 
+class: inverse, center, middle
+
+# Thank you
+
+???
+
+Questions, Comments, Feedback welcomed
+    </textarea>
+<style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
+<script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+<script>var slideshow = remark.create({
+"highlightStyle": "github",
+"highlightLines": true,
+"countIncrementalSlides": false
+});
+if (window.HTMLWidgets) slideshow.on('afterShowSlide', function (slide) {
+  window.dispatchEvent(new Event('resize'));
+});
+(function(d) {
+  var s = d.createElement("style"), r = d.querySelector(".remark-slide-scaler");
+  if (!r) return;
+  s.type = "text/css"; s.innerHTML = "@page {size: " + r.style.width + " " + r.style.height +"; }";
+  d.head.appendChild(s);
+})(document);
+
+(function(d) {
+  var el = d.getElementsByClassName("remark-slides-area");
+  if (!el) return;
+  var slide, slides = slideshow.getSlides(), els = el[0].children;
+  for (var i = 1; i < slides.length; i++) {
+    slide = slides[i];
+    if (slide.properties.continued === "true" || slide.properties.count === "false") {
+      els[i - 1].className += ' has-continuation';
+    }
+  }
+  var s = d.createElement("style");
+  s.type = "text/css"; s.innerHTML = "@media print { .has-continuation { display: none; } }";
+  d.head.appendChild(s);
+})(document);
+// delete the temporary CSS (for displaying all slides initially) when the user
+// starts to view slides
+(function() {
+  var deleted = false;
+  slideshow.on('beforeShowSlide', function(slide) {
+    if (deleted) return;
+    var sheets = document.styleSheets, node;
+    for (var i = 0; i < sheets.length; i++) {
+      node = sheets[i].ownerNode;
+      if (node.dataset["target"] !== "print-only") continue;
+      node.parentNode.removeChild(node);
+    }
+    deleted = true;
+  });
+})();
+// add `data-at-shortcutkeys` attribute to <body> to resolve conflicts with JAWS
+// screen reader (see PR #262)
+(function(d) {
+  let res = {};
+  d.querySelectorAll('.remark-help-content table tr').forEach(tr => {
+    const t = tr.querySelector('td:nth-child(2)').innerText;
+    tr.querySelectorAll('td:first-child .key').forEach(key => {
+      const k = key.innerText;
+      if (/^[a-z]$/.test(k)) res[k] = t;  // must be a single letter (key)
+    });
+  });
+  d.body.setAttribute('data-at-shortcutkeys', JSON.stringify(res));
+})(document);
+(function() {
+  "use strict"
+  // Replace <script> tags in slides area to make them executable
+  var scripts = document.querySelectorAll(
+    '.remark-slides-area .remark-slide-container script'
+  );
+  if (!scripts.length) return;
+  for (var i = 0; i < scripts.length; i++) {
+    var s = document.createElement('script');
+    var code = document.createTextNode(scripts[i].textContent);
+    s.appendChild(code);
+    var scriptAttrs = scripts[i].attributes;
+    for (var j = 0; j < scriptAttrs.length; j++) {
+      s.setAttribute(scriptAttrs[j].name, scriptAttrs[j].value);
+    }
+    scripts[i].parentElement.replaceChild(s, scripts[i]);
+  }
+})();
+(function() {
+  var links = document.getElementsByTagName('a');
+  for (var i = 0; i < links.length; i++) {
+    if (/^(https?:)?\/\//.test(links[i].getAttribute('href'))) {
+      links[i].target = '_blank';
+    }
+  }
+})();
+// adds .remark-code-has-line-highlighted class to <pre> parent elements
+// of code chunks containing highlighted lines with class .remark-code-line-highlighted
+(function(d) {
+  const hlines = d.querySelectorAll('.remark-code-line-highlighted');
+  const preParents = [];
+  const findPreParent = function(line, p = 0) {
+    if (p > 1) return null; // traverse up no further than grandparent
+    const el = line.parentElement;
+    return el.tagName === "PRE" ? el : findPreParent(el, ++p);
+  };
+
+  for (let line of hlines) {
+    let pre = findPreParent(line);
+    if (pre && !preParents.includes(pre)) preParents.push(pre);
+  }
+  preParents.forEach(p => p.classList.add("remark-code-has-line-highlighted"));
+})(document);</script>
+
+<script>
+slideshow._releaseMath = function(el) {
+  var i, text, code, codes = el.getElementsByTagName('code');
+  for (i = 0; i < codes.length;) {
+    code = codes[i];
+    if (code.parentNode.tagName !== 'PRE' && code.childElementCount === 0) {
+      text = code.textContent;
+      if (/^\\\((.|\s)+\\\)$/.test(text) || /^\\\[(.|\s)+\\\]$/.test(text) ||
+          /^\$\$(.|\s)+\$\$$/.test(text) ||
+          /^\\begin\{([^}]+)\}(.|\s)+\\end\{[^}]+\}$/.test(text)) {
+        code.outerHTML = code.innerHTML;  // remove <code></code>
+        continue;
+      }
+    }
+    i++;
+  }
+};
+slideshow._releaseMath(document);
+</script>
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+(function () {
+  var script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.src  = 'https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-MML-AM_CHTML';
+  if (location.protocol !== 'file:' && /^https?:/.test(script.src))
+    script.src  = script.src.replace(/^https?:/, '');
+  document.getElementsByTagName('head')[0].appendChild(script);
+})();
+</script>
+  </body>
+</html>

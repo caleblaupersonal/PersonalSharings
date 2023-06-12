@@ -1,0 +1,403 @@
+---
+title: "DP&A Technical Session"
+subtitle: "Introduction to Metaprogramming"
+author: "Caleb Lau"
+institute: "Ministry for the Environment"
+date: "2023-06-16"
+output:
+  xaringan::moon_reader:
+    seal: true
+    css: xaringan-themer.css
+    lib_dir: libs
+    nature:
+      highlightStyle: github
+      highlightLines: true
+      countIncrementalSlides: false
+---
+
+
+```{r setup, include=FALSE, warning=FALSE}
+
+library(tidyverse)
+library(rlang)
+library(xaringanthemer)
+style_mono_accent(
+  base_color = "#1B556B",
+  header_font_google = google_font("Merriweather"),
+  text_font_google   = google_font("Lato", "300", "300i"),
+  code_font_google   = google_font("Fira Mono")
+)
+options(htmltools.dir.version = FALSE)
+```
+
+
+---
+class: center, middle
+
+# A Taste of Metaprogramming
+
+### /ˈmɛtə-pɹəʊɡɹəmɪŋ/
+
+???
+
+no expert- confused on technical
+identify usage
+explore implement opportunity
+learn together :)
+
+---
+
+# A few things to keep in mind
+
+- Assume fairly familiar with basic concepts- variable, functions, arguments, pipe
+- Talking in tidyverse language
+- Attempt to use formal language/ terminologies
+- Use of my own conventions `|>` and `=`
+- Feel free to stop me any time during the presentation :) 
+
+???
+
+- NA
+- functions from tidyverse, I started R in dplyr
+- again, not an expert, **bold** formal terms
+- native pipe, assign
+- cant see chat or your face
+
+---
+
+# Outline
+
+### Prerequisite
+
+### What is Metaprogramming?
+
+### What can I do with it?
+
+### Where is it used?
+
+### Where can I use it?
+
+
+???
+
+HOW will be shown in code
+WHY bc its powerful & understand more about R
+
+---
+class: inverse, center, middle
+
+# Prerequisite
+### Lexical Scoping
+### First-Class Function
+
+---
+
+## Environments
+
+**Lexical scoping** exercise
+
+```{r envir-eg-question, eval=FALSE}
+
+a = 10
+* print(a)
+
+foo = function(a){a = 100; a}
+* print(foo(a))
+
+a = 1
+* print(a)
+
+foo2 = function(a){"a"}
+* print(foo2(a))
+
+```
+
+--
+
+```{r envir-eg-ans, eval=TRUE, echo=FALSE}
+
+a = 10
+print(a)
+
+foo = function(a){
+  a = 100
+  a
+}
+print(foo(a))
+
+a = 1
+print(a)
+
+foo2 = function(a){
+  "a"
+}
+print(foo2(a))
+
+```
+
+???
+Mention because of data masking in tidy eval
+
+---
+
+## Functional programming
+
+**Functionals** example
+
+```{r func-fact}
+#function factory
+power_func_factory = function(exp){
+  foo = function(x) x ^ exp
+}
+
+#custom functions
+square_func = power_func_factory(2)
+
+#usage
+square_func(4)
+```
+
+```{r exercise-question, eval=FALSE}
+*power_func_factory(1 / 2)(4)
+```
+
+--
+
+```{r exercise-ans, echo=FALSE}
+power_func_factory(1 / 2)(4)
+```
+
+???
+
+use of consecutive parenthesis
+Mention to understand first hand function property
+
+---
+class: inverse, center, middle
+
+# What is Metaprogramming
+
+---
+class: middle
+
+**Metaprogramming** is the idea that code is data that can be inspected and modified programmatically. 
+
+Closely related to metaprogramming is **Non-Standard Evaluation (NSE)**. 
+
+In Base R, it allows the use of `library(purrr)` instead of `library("purrr")`.
+
+The use of **tidy evaluation** in the `tidyverse` is a form of NSE.
+
+In `tidyverse`, it allows the use of `mtcars %>% select(mpg)`. Conversely, it requires special operators like `!!` and `:=` to work around.
+
+
+???
+
+Back to the fundamentals of understanding 'WHAT is code'
+
+---
+
+The best place to learn metaprogramming in R is [Advanced R- Hadley Wickham](https://adv-r.hadley.nz/metaprogramming.html)
+
+Chapter 17 - 21.
+Requires familiarity of Foundations Chapter
+![](./img/metaprog-advr-scrnshot.png)
+---
+
+## Code is data
+
+We can capture code. Captured code is called **expression**
+```{r}
+2 + 3
+
+expr(2 + 3)
+```
+
+---
+
+
+### Expression is an umbrella term
+Its components are
+- **Constants** - `TRUE`, `2`, `"hi"`
+- **Symbols** - `a`, `mean`
+- **Calls** - `expr(a <- mean(1:4) - 3)`
+
+```{r}
+is_syntactic_literal(expr(2))
+is.symbol(expr(a))
+is.call(expr(a <- mean(1:4) - 3))
+```
+---
+
+## Code is tree
+
+This tree is called **abstract syntax tree**
+```{r}
+lobstr::ast(2 + 3)
+lobstr::ast(a <- 2 + 3)
+
+```
+???
+
+use lobstr is for visualising r data structures and understanding memory allocation etc
+infix function can be called in a prefix form, easier to understand
+
+---
+
+### Operator precedence
+
+The set of rules that governs the constructs of an **expression** is known as a **grammar**.
+
+```{r op-precedence}
+lobstr::ast(!1 + 4 / 2 - 2)
+```
+Rules shown here: 
+- `/` and `+` obeys the order of mathematics
+- **left-associativity** applies
+- `!` (negation)  has lower precedence than mathematical operators
+
+Refer `?Syntax` for the precedence of operators 
+
+
+---
+class: inverse, center, middle
+
+# What can I do with it?
+
+???
+
+Construct and Manipulate code
+
+---
+
+## Parsing code
+To turn a **string** into an **expression**
+```{r}
+code_strg = paste("a", "<-", "2", "+", "3")
+str(code_strg)
+
+code_expr = parse_expr(code_strg)
+str(code_expr)
+```
+???
+
+imo, quickest win
+given expr is data type, do conversion
+
+---
+
+## Constructing code
+To programmatically create an **expression**, instead of converting between data types
+```{r}
+call2(.fn = "+", expr(2), expr(3))
+call2(.fn = "mean", expr(1:5))
+call2(.fn = "print", expr("Hello, World!"))
+
+```
+
+???
+
+I shy away from
+
+---
+
+## Manipulating code
+To alter existing calls
+```{r lm, highlight.output=c(3)}
+# fit linear model
+lm1 = lm(cyl ~ mpg + disp + hp, 
+         data = mtcars)
+summary(lm1)
+```
+
+---
+```{r glm, highlight.output=c(3)}
+# alter lm() call to use glm() instead
+func_call = lm1$call
+func_call[1] = expr(glm())
+
+# fit glm model
+glm1 = eval(func_call)
+summary(glm1)
+
+```
+
+???
+
+use of eval() to evaluate expr
+
+---
+
+## Manipulate behaviour
+To control point of evaluation, to ensure evaluation happens in the right environment 
+
+```{r}
+main_func = function(x, ...){
+  x + sub_func(...)
+}
+
+sub_func = function(a = 1, b = 2){
+  sum(a, b)
+}
+
+main_func(x = 5)
+main_func(x = 5, a = 0, b = 1)
+
+```
+
+??? 
+
+Allows flexibility and leaves variable arguments to the highest (user) level 
+
+---
+class: inverse, center, middle
+
+# Where can I use it?
+
+???
+
+It really is up to you!
+
+---
+
+## Cases you might already been using
+
+```{r already-1}
+library(dplyr)
+mtcars |> select(cyl) |> head()
+```
+
+---
+
+```{r already-2, }
+var = "cyl2"
+mtcars |> 
+  mutate(!! var := cyl*2) |> 
+  head()
+
+```
+
+---
+
+## Where I (Caleb) have used it in the past
+
+![](./img/livedemo.png)
+
+???
+
+Show you a few ways I could think of on top of the ones that we've already used
+
+---
+class: center, middle
+
+# Questions and Discussions   
+
+
+---
+class: inverse, center, middle
+
+# Thank you
+
+???
+
+Questions, Comments, Feedback welcomed
