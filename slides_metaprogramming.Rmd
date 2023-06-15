@@ -38,30 +38,34 @@ class: center, middle
 
 ### /ˈmɛtə-pɹəʊɡɹəmɪŋ/
 
-???
-
-no expert- confused on technical
-identify usage
-explore implement opportunity
-learn together :)
 
 ---
 
 # A few things to keep in mind
 
-- Assume fairly familiar with basic concepts- variable, functions, arguments, pipe
-- Talking in tidyverse language
-- Attempt to use formal language/ terminologies
+- Assume intermediate-advanced users- familiar with basic concepts: variable, functions, arguments, pipe
+- Talking in `tidyverse` language
 - Use of my own conventions `|>` and `=`
-- Feel free to stop me any time during the presentation :) 
+- Attempt to use formal language/ terminologies
+- Time for questions at the end
+
+
+```{r}
+library(tidyverse)
+library(rlang)
+```
 
 ???
 
+no expert- confused on technical
+learn together :)
+
 - NA
 - functions from tidyverse, I started R in dplyr
-- again, not an expert, **bold** formal terms
 - native pipe, assign
+- again, not an expert, **bold** formal terms
 - cant see chat or your face
+
 
 ---
 
@@ -200,7 +204,7 @@ Back to the fundamentals of understanding 'WHAT is code'
 The best place to learn metaprogramming in R is [Advanced R- Hadley Wickham](https://adv-r.hadley.nz/metaprogramming.html)
 
 Chapter 17 - 21.
-Requires familiarity of Foundations Chapter
+Suggests to have familiarity of the Foundations Chapters
 ![](./img/metaprog-advr-scrnshot.png)
 ---
 
@@ -223,9 +227,9 @@ Its components are
 - **Calls** - `expr(a <- mean(1:4) - 3)`
 
 ```{r}
-is_syntactic_literal(expr(2))
-is.symbol(expr(a))
-is.call(expr(a <- mean(1:4) - 3))
+rlang::is_syntactic_literal(expr(2))
+rlang::is_symbol(expr(a))
+rlang::is_call(expr(a <- mean(1:4) - 3))
 ```
 ---
 
@@ -251,13 +255,22 @@ The set of rules that governs the constructs of an **expression** is known as a 
 ```{r op-precedence}
 lobstr::ast(!1 + 4 / 2 - 2)
 ```
+
 Rules shown here: 
 - `/` and `+` obeys the order of mathematics
 - **left-associativity** applies
 - `!` (negation)  has lower precedence than mathematical operators
 
-Refer `?Syntax` for the precedence of operators 
+--
 
+```{r}
+!1 + 4 / 2 - 2
+```
+
+---
+
+Refer `?Syntax` for the precedence of operators 
+![](./img/operator-precedence.png)
 
 ---
 class: inverse, center, middle
@@ -282,22 +295,22 @@ str(code_expr)
 ???
 
 imo, quickest win
-given expr is data type, do conversion
+data type: constructor, validator, helper- conversion
 
 ---
 
 ## Constructing code
 To programmatically create an **expression**, instead of converting between data types
 ```{r}
-call2(.fn = "+", expr(2), expr(3))
-call2(.fn = "mean", expr(1:5))
 call2(.fn = "print", expr("Hello, World!"))
+call2(.fn = "/", expr(1 + 2), expr(3))
+call2(.fn = "mean", expr(mtcars |> pull(mpg)))
 
 ```
 
 ???
 
-I shy away from
+I shy away from. Constructor, rules of grammar would apply automatically
 
 ---
 
@@ -328,7 +341,7 @@ use of eval() to evaluate expr
 
 ---
 
-## Manipulate behaviour
+## Manipulate evaluation behaviour
 To control point of evaluation, to ensure evaluation happens in the right environment 
 
 ```{r}
@@ -345,7 +358,8 @@ main_func(x = 5, a = 0, b = 1)
 
 ```
 
-??? 
+
+???
 
 Allows flexibility and leaves variable arguments to the highest (user) level 
 

@@ -51,6 +51,8 @@ s2_code =
 
 s2 = eval_tidy(parse_expr(s2_code))
 
+identical(s1, s2)
+
 
 ## on dplyr functions ===================================
 ## aim: to recode lots of columns in a df

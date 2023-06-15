@@ -50,11 +50,18 @@ check_compatible = function(path){
     stop(paste0("Used ", caller_func_ext, " function, but provided ", file_ext, " as file extension"))
   
 }
-mtcars |> save_rds("a.csv")
-mtcars |> save_csv("b.rds")
+mtcars |> save_rds("c.csv")
+mtcars |> save_csv("d.rds")
 
 
+mtcars |> save_rds("c.rds")
+mtcars |> save_csv("d.csv")
 
+readRDS("c.rds")
+read.csv("d.csv")
 
+# tidy-up
+list.files() |> 
+  map(file.remove)
 
 setwd(pwd)

@@ -26,7 +26,7 @@ mtcars |>
 ### soln2- metaprogramming -----------
 make_me_trivial_good = function(data, col){
   data |> 
-    dplyr::mutate(!! sym(col) := 0)                                             # here
+    dplyr::mutate(!! col := 0)                                             # here
 }
 
 mtcars |> 
