@@ -1,0 +1,249 @@
+---
+title: "DP&A Technical Session"
+subtitle: "Work Before MfE- Collection Effort Index"
+author: "Caleb Lau"
+institute: "Ministry for the Environment"
+date: "2023-08-11"
+output:
+  xaringan::moon_reader:
+    seal: true
+    css: xaringan-themer.css
+    lib_dir: libs
+    nature:
+      highlightStyle: github
+      highlightLines: true
+      countIncrementalSlides: false
+---
+
+
+```{r setup, include=FALSE, warning=FALSE}
+# presentation setup -------------
+library(xaringanthemer)
+style_mono_accent(
+  base_color = "#1B556B",
+  header_font_google = google_font("Merriweather"),
+  text_font_google   = google_font("Lato", "300", "300i"),
+  code_font_google   = google_font("Fira Mono")
+)
+options(htmltools.dir.version = FALSE)
+
+
+# contents setup -------------
+library(MASS)
+library(factoextra)
+library(ggplot2)
+data(biopsy)
+data_biopsy <- na.omit(biopsy[,-c(1,11)])
+
+```
+
+---
+class: center, middle
+
+# Collection Effort Index
+
+### A proxy indicator 
+
+##### To indicate how much collector effort might be required to get a census response
+
+???
+
+To represent an abstract concept that cannot be measured directly
+
+Picked topic because it could be a way of representing Environmental Indicator
+
+Being used to allocate funding to the field staff (on the ground), as a scalar
+
+---
+
+# Outline
+
+### - Methodology to creating an Index
+
+### - High Level Steps
+
+### - Understanding PCA through an example in R
+
+---
+class: inverse, center, middle
+
+# Methodology
+
+### to create an Index
+
+---
+
+Adapted the method used to develop [NZ Deprivation Index](https://www.otago.ac.nz/wellington/otago823833.pdf)
+
+![](./img/nzdep.png)
+
+The main idea is to create a response variable out of many predictor variables, which we think would contribute towards the concept.
+
+---
+
+## Representing in mathematical notation
+
+A typical regression equation
+
+```{r equation_with_y, eval=FALSE}
+ y = β1*x1 + β2*x2 + β3*x3 + ε
+```
+
+With data on predictor `x`s and response variables `y`, we could build a prediction model when we get new predictor variables
+
+When the response variable cannot be measured, we are left with the RHS
+```{r equation_no_y, eval=FALSE}
+ β1*x1 + β2*x2 + β3*x3 + ε
+```
+
+We could use the predictor variables to create a **proxy response variable**
+
+---
+class: inverse, center, middle
+# High Level Steps
+
+---
+
+## 1. Compile List of Predictor Variables
+
+--
+
+Based on subject matter area knowledge
+> What characteristics of the area would likely contribute to or are associated with increased collector effort?
+
+--
+
+This could be based on common logic, or based on past experience.
+
+For instance, we included
+- `access to internet`
+- `young age group`
+- `single person households`
+- `highly deprived areas`, etc.
+
+
+???
+
+For NZDep, they included the previous instances' index
+We did not have the priviledge, as there werent one in the last census instance,
+and the one created before would have been irrelevant
+
+---
+
+## 2. Perform Correlation Analysis
+
+--
+
+To unite the **direction of correlation**, the minority predictor variables that are of opposing sign were removed.
+
+To achieve **parsimony**, only keeping top 10 predictor variables
+
+Now we have a compact list of predictor variables
+
+???
+
+Positive or negative
+
+10 being an arbitrary number, simply following
+
+---
+
+## 3. Perform Principal Component Analysis (PCA)
+
+--
+
+This is a **re-projection** technique
+
+We use it for **dimensionality reduction**
+
+Refer [Principal Component Analysis Explained Visually](https://setosa.io/ev/principal-component-analysis)
+
+![](./img/setosa_scrnshot.png)
+
+---
+
+### Interim Steps Include
+
+--
+
+- **Engagement** with experienced planner and census collector in the field
+- Finding **data sources**
+- **Deriving variables** into area level proportions
+- **Transforming categorical data**
+  + Deciding the size of the numerator group. e.g. what defines `young male`? 20-39? 18-35?
+  + Defining the population of the denominator. Should this be standardised across the analysis?
+- Defining **analysis population** - Census night or usual residence? Should we adjust to coverage error? Should we include non private dwellings?
+- Dealing with **NAs**- should we exclude the area because they dont have enough data for one particular predictor variable? or should the predictor variable be excluded?
+- Considering **data quality**- how reliable is the data?
+
+---
+class: inverse, center, middle
+
+# Understanding PCA
+
+### through an example in R
+
+---
+
+Example code from [Principal Component Analysis (PCA) in R](https://statisticsglobe.com/principal-component-analysis-r)
+
+
+```{r head-ori}
+head(data_biopsy)
+```
+--
+
+Taking note of the dimension
+```{r dim-ori,highlight.output=c(1)}
+dim(data_biopsy)
+```
+
+---
+
+### Performing PCA
+
+```{r pca}
+biopsy_pca <- prcomp(data_biopsy, scale = TRUE)
+```
+
+How does the dimension of this new dataset compare to pre-projection?
+
+--
+
+```{r dim-projected,highlight.output=c(1)}
+dim(biopsy_pca$x)
+```
+
+---
+
+### Understanding the reprojected variables
+
+To visualise the new variables axes
+```{r dim-plot,fig.height=4, dev='svg'}
+fviz_pca_biplot(biopsy_pca, label = "var")
+```
+
+---
+
+### Visualising how much each new variable is explained
+
+```{r PC-plot, fig.height=4, dev='svg'}
+fviz_eig(biopsy_pca, addlabels = TRUE, ylim = c(0, 70))
+```
+
+---
+
+### Now we have our proxy variable!
+
+By picking `PC1`
+
+We have a single variable to represent **65.5%** of the total variance of the 9 initial variables combined.
+
+## `PC1` is our the indicator for the abstract concept
+
+> In theory, we could create an Environment Indicator with the same method, given we have the data to represent what we want this indicator to represent
+
+---
+class: inverse, center, middle
+
+# Questions?
