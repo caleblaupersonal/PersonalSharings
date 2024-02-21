@@ -1,0 +1,138 @@
+---
+title: "DP&A Technical Session"
+subtitle: "R session startup"
+author: "Caleb Lau"
+institute: "Ministry for the Environment"
+date: "2024-02-21"
+output:
+  xaringan::moon_reader:
+    seal: true
+    css: xaringan-themer.css
+    lib_dir: libs
+    nature:
+      highlightStyle: github
+      highlightLines: true
+      countIncrementalSlides: false
+---
+
+
+```{r setup, include=FALSE, warning=FALSE}
+
+library(tidyverse)
+library(rlang)
+library(xaringanthemer)
+style_mono_accent(
+  base_color = "#1B556B",
+  header_font_google = google_font("Merriweather"),
+  text_font_google   = google_font("Lato", "300", "300i"),
+  code_font_google   = google_font("Fira Mono")
+)
+options(htmltools.dir.version = FALSE)
+```
+
+
+---
+
+# Background
+ 
+Motivated by the ministry's move away from on prem servers to the cloud.
+
+H drive is affected, yet it is currently being used as the default user directory.
+
+Looked back into [Efficient R programming](https://csgillespie.github.io/efficientR/set-up.html#r-startup)
+
+---
+
+# What happens when a session is created?
+
+Two files being read
+1. .Renviron
+2. .Rprofile
+
+---
+ 
+## Where do these files live?
+Multiple locations!
+
+If the same file exists, latter locations take higher priority
+
+1. R_HOME - `R.home()` aka **site***
+2. HOME - `Sys.getenv("HOME")` aka **user**
+3. Working directory - `getwd()` aka **project**
+
+
+> Does any of yours point to H?
+
+---
+class: center, middle, inverse
+
+# Demo R using different Rprofile
+
+???
+
+(not work) Rename file in site directory 
+Rename file in user directory
+Rename file in working directory
+
+---
+
+## Uncertainty 1
+
+### A white lie?
+From what I understand, there exist
+`.Rprofile.site` which gets loaded before `.Rprofile`
+
+Not sure about `.Renviron.site`
+
+---
+
+## Uncertainty 2
+I was also unsuccessful with `.Renviron` :(
+
+---
+
+## Uncertainty 3
+Based on
+![](img/stackoverflow_how_is_home_set.png)
+---
+## Uncertainty 3 -continued
+and comparing environmental variables with the OS'
+
+.pull-left[
+![](img/command_prompt_env_vars.png)
+]
+
+.pull-right[
+![](img/r_env_vars.png)
+]
+
+---
+
+# Proposal
+
+For users, they only need to concern about redirecting an R session to look at the right places for Rprofile and packages file path.
+
+- Working directory be managed by `.Rproj`
+- Environmental variables are hardly used by analysts
+
+---
+
+# Solution
+1. To create an `.Rprofile.site` file in R_HOME    
+`Sys.setenv(R_USER = "C:/Working")`    
+`.libPaths("C:/Working/library")`
+2. It is then the R user's responsibility to ensure this action is performed each time R updates
+
+
+---
+
+# Proactive anticipation
+## Testing
+With a Windows admin person to set Windows environment variable away from H
+Hopefully R will reflect
+
+
+---
+class: center, middle, inverse
+
+# Discussions
