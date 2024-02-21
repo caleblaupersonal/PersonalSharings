@@ -3,7 +3,7 @@ title: "DP&A Technical Session"
 subtitle: "Work Before MfE- Collection Effort Index"
 author: "Caleb Lau"
 institute: "Ministry for the Environment"
-date: "2023-08-11"
+date: "2023-08-25"
 output:
   xaringan::moon_reader:
     seal: true
@@ -91,12 +91,20 @@ A typical regression equation
 
 With data on predictor `x`s and response variables `y`, we could build a prediction model when we get new predictor variables
 
+--
+
 When the response variable cannot be measured, we are left with the RHS
 ```{r equation_no_y, eval=FALSE}
- β1*x1 + β2*x2 + β3*x3 + ε
+ β1*x1 + β2*x2 + β3*x3
 ```
 
 We could use the predictor variables to create a **proxy response variable**
+
+???
+
+The downside is, it is really hard to assess the validity of the created index.
+NZDep uses another variable- `smoking` variable from their understanding it being strongly correlation with `deprived areas`
+Though that takes away `smoking` variable from being a contributor
 
 ---
 class: inverse, center, middle
@@ -120,7 +128,6 @@ For instance, we included
 - `young age group`
 - `single person households`
 - `highly deprived areas`, etc.
-
 
 ???
 
@@ -175,6 +182,12 @@ Refer [Principal Component Analysis Explained Visually](https://setosa.io/ev/pri
 - Defining **analysis population** - Census night or usual residence? Should we adjust to coverage error? Should we include non private dwellings?
 - Dealing with **NAs**- should we exclude the area because they dont have enough data for one particular predictor variable? or should the predictor variable be excluded?
 - Considering **data quality**- how reliable is the data?
+- What kind of **assumptions** we need to make in order for the analysis to happen? how realistic are they?
+
+???
+
+The difference between a good analysis/ study, is the assumptions made
+And the considerations
 
 ---
 class: inverse, center, middle
@@ -239,9 +252,23 @@ By picking `PC1`
 
 We have a single variable to represent **65.5%** of the total variance of the 9 initial variables combined.
 
-## `PC1` is our the indicator for the abstract concept
+`PC1` is our the indicator for the abstract concept
 
-> In theory, we could create an Environment Indicator with the same method, given we have the data to represent what we want this indicator to represent
+We then split it up into deciles to get our relative unit (area) based index
+
+```{r}
+res = as.data.frame(biopsy_pca$x)
+res$Area = paste0("area_", 1:nrow(res))
+res$Decile =
+  res$PC1 |> 
+  cut(breaks = quantile(res$PC1, probs = seq(0, 1, 0.1)),
+      labels = 1:10)
+res |> dplyr::select(Area, Decile, PC1)  
+```
+
+---
+
+### In theory, we could create an Environment Indicator with the same method, given we have the data to represent what we want this indicator to represent
 
 ---
 class: inverse, center, middle
