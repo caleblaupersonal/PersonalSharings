@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="" xml:lang="">
+  <head>
+    <title>DP&amp;A Technical Session</title>
+    <meta charset="utf-8" />
+    <meta name="author" content="Caleb Lau" />
+    <script src="libs/header-attrs/header-attrs.js"></script>
+    <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
+  </head>
+  <body>
+    <textarea id="source">
+class: center, middle, inverse, title-slide
+
+.title[
+# DP&amp;A Technical Session
+]
+.subtitle[
+## Introduction to Purrr
+]
+.author[
+### Caleb Lau
+]
+.institute[
+### Ministry for the Environment
+]
+.date[
+### TBC
+]
+
+---
+
+
+
+
+
+
+---
+class: center, middle
+
+# purrr package
+
+### An Alternative Approach to Iteration
+
+`purrr` enhances R’s functional programming (FP) toolkit by providing a complete and consistent set of tools for working with functions and vectors
+
+
+
+```r
+library(tidyverse)
+# library(purrr)
+```
+
+???
+
+- Presenter disclaimer
+- I am an experienced user on the main functions, many other useful tools still learning
+- cant see chat or your face when presenting in MS teams
+- Part of tidyverse default
+
+---
+
+# Outline
+
+### 1. Foreword- Functional Programming
+
+### 2. What Can purrr Do?
+
+### 3. Meeting the Wider Family
+
+### 4. Passing Additional Function Arguments 
+
+### 5. A Glimpse of Other Functionalities
+
+### 6. Questions and Discussions
+
+???
+
+A lot to cover, first two heaviest
+Save your questions to the end
+
+---
+class: inverse, middle
+
+# 1. Prerequisite concepts
+- Iteration
+  + Recycling rule
+- Functional Programming
+  + First class functions
+  + Pure functions
+
+---
+
+## Iteration
+
+Say we have a vector
+
+```r
+x &lt;- c(1, 2, 3, 4, 5, 6)
+```
+
+And we want to multiply every element in the vector by 10
+
+--
+
+An intuitive way of doing this is
+
+```r
+for (i in seq_along(x)){
+  x[i] * 10
+}
+```
+
+--
+
+
+```
+## 10
+## 20
+## 30
+## 40
+## 50
+## 60
+```
+
+---
+
+## Iteration
+### Concept 1: Recycling Rule
+
+Alternatively, one could simply
+
+
+--
+
+
+```r
+x &lt;- c(1, 2, 3, 4, 5, 6)
+x * 10
+```
+
+```
+## [1] 10 20 30 40 50 60
+```
+
+--
+
+[R for Data Science- Chapter 27](https://r4ds.hadley.nz/iteration.html)
+Iteration in R generally tends to look rather different from other programming languages because so much of it is **implicit** and we get it for free. 
+
+???
+
+From an ease of use perspective, it is beneficial
+So does it align with mathematical notations
+There are downsides however
+
+---
+
+## Iteration
+### Concept 1: Recycling Rule
+
+Implicit behaviors could be problematic, especially if one is not aware of them.
+
+Say we continue the example by
+
+```r
+x * c(10, 100)
+x * c(10, 100, 1000)
+x * c(10, 100, 1000, 10000)
+```
+
+--
+
+
+```
+## [1]  10 200  30 400  50 600
+```
+
+```
+## [1]   10  200 3000   40  500 6000
+```
+
+```
+## Warning in x * c(10, 100, 1000, 10000): longer object length is not a multiple
+## of shorter object length
+```
+
+```
+## [1]    10   200  3000 40000    50   600
+```
+
+???
+
+Final case raises a warning, which is helpful
+The real problem is, if we arent aware about the length of x
+so ... Blessing and a curse
+
+---
+
+## Functional Programming
+### Concept 2: First-Class Functions
+
+[Advanced R- Functional Programming Introduction](https://adv-r.hadley.nz/fp.html)  
+Functions that behave like any other data structure.  
+In R, this means that you can do many of the things with a function that you can do with a vector:   
+you can 
+- assign them to variables, 
+- store them in lists, 
+- **pass them as arguments to other functions**, 
+- create them inside functions, 
+- and even return them as the result of a function.
+
+---
+
+## Functional Programming
+### Concept 2: First-Class Functions
+
+
+```r
+g &lt;- function(fn, x){fn(x)}
+g(fn = sum, x = c(1, 2, 3))
+g(fn = mean, x = c(1, 2, 3))
+```
+
+--
+
+
+```
+## [1] 6
+```
+
+```
+## [1] 2
+```
+
+---
+
+## Functional Programming
+### Concept 3: Pure Functions (NOT)
+
+#### Condition A - the output (of the function) only depends on the input
+
+```r
+# example of a NOT pure function
+runif(1)
+```
+
+```
+## [1] 0.3493168
+```
+Functions like `runif`, `Sys.time` and `read.csv` **NOT pure**
+
+???
+
+Inconsistent returns
+or read you cannot empirically derive the output just by looking at the code
+
+---
+
+## Functional Programming
+### Concept 3: Pure Functions (NOT)
+
+#### Condition B - the function has no **side-effects**
+
+```r
+# example of NOT pure function
+write.csv(mtcars, "mtcars.csv")
+x &lt;- 1
+print(1)
+```
+
+```
+## [1] 1
+```
+
+Functions like `print`, `write.csv` and `&lt;-` changes the state of the screen display,  writes to disk, and changing the value of a global variable. These functions are usually not written in R. 
+
+???
+
+Does not change the landscape so you do not need to be worried about running the code
+
+---
+
+## Functional Programming
+### Concept 3: Pure Functions (NOT)
+
+#### Condition C - the function is **idempotent**
+
+```r
+# example of NOT pure function
+runif(runif(runif(runif(1))))
+```
+
+```
+## numeric(0)
+```
+
+The output of a repeated call is different to the output of calling it once.
+
+---
+
+## Functional Programming
+### Concept 3: Pure Functions - YES
+
+
+```r
+toupper(c("a", "b", "c")) == toupper(toupper(toupper(toupper(c("a", "b", "c")))))
+```
+
+```
+## [1] TRUE TRUE TRUE
+```
+
+```r
+sum(1, 2) == sum(sum(sum(sum(1, 2))))
+```
+
+```
+## [1] TRUE
+```
+
+Condition 1- Output only depends on input  
+Condition 2- No side effects  
+Condition 3- Is idempotent  
+
+---
+class: middle
+
+# End of Foreword
+
+Now that we understand the concepts of
+- Recycling rule
+- First class functions
+- Pure functions
+
+Generally, we would like to keep things tidy by
+- avoiding reliance on implicit recycling
+- make use of first class function properties where suitable
+- keep custom functions pure and simple
+
+These could guide us to a more delightful **functional programming** experience
+
+&gt; Now we are ready to look into `purrr` functions!
+
+---
+class: inverse, center, middle
+
+# 2. What Can purrr Do?
+
+---
+
+Let's motivate ourselves with an example.
+
+Say we want to calculate some the sum for each column of a dataframe
+
+```r
+head(mtcars)
+```
+
+```
+##                    mpg cyl disp  hp drat    wt  qsec vs am gear carb
+## Mazda RX4         21.0   6  160 110 3.90 2.620 16.46  0  1    4    4
+## Mazda RX4 Wag     21.0   6  160 110 3.90 2.875 17.02  0  1    4    4
+## Datsun 710        22.8   4  108  93 3.85 2.320 18.61  1  1    4    1
+## Hornet 4 Drive    21.4   6  258 110 3.08 3.215 19.44  1  0    3    1
+## Hornet Sportabout 18.7   8  360 175 3.15 3.440 17.02  0  0    3    2
+## Valiant           18.1   6  225 105 2.76 3.460 20.22  1  0    3    1
+```
+
+---
+Intuitively, one could simply loop through each column
+
+```r
+for (col in names(mtcars)){
+*   sum(mtcars[[col]])
+}
+```
+
+```
+## [1] 642.9
+## [1] 198
+## [1] 7383.1
+## [1] 4694
+## [1] 115.09
+## [1] 102.952
+## [1] 571.16
+## [1] 14
+## [1] 13
+## [1] 118
+## [1] 90
+```
+
+--
+
+&gt; What if say we not only want the sum, but the median,
+and the max, and the mode ... ?
+
+---
+We could generalise our code by turning it into a function!
+
+
+```r
+sum_each_col = function(fn){
+  for (col in names(mtcars)){
+*   fn(mtcars[[col]])
+  }
+}
+```
+
+.pull-left[
+
+```r
+sum_each_col(sum)
+```
+
+
+```
+## [1] 642.9
+## [1] 198
+## [1] 7383.1
+## [1] 4694
+## [1] 115.09
+## [1] 102.952
+## [1] 571.16
+## [1] 14
+## [1] 13
+## [1] 118
+## [1] 90
+```
+]
+
+.pull-right[
+
+```r
+sum_each_col(median)
+```
+
+```
+## [1] 19.2
+## [1] 6
+## [1] 196.3
+## [1] 123
+## [1] 3.695
+## [1] 3.325
+## [1] 17.71
+## [1] 0
+## [1] 0
+## [1] 4
+## [1] 2
+```
+]
+
+--
+
+Sounds tedious?
+
+???
+
+note using first class function's passing into another function as argument feature
+
+---
+
+This is where `purrr::map` comes in handy!
+
+--
+
+To perform the same task as we did, one could simply code
+
+.pull-left[
+
+```r
+map(.x = mtcars, .f = sum)
+```
+
+```
+## $mpg
+## [1] 642.9
+## 
+## $cyl
+## [1] 198
+## 
+## $disp
+## [1] 7383.1
+## 
+## $hp
+## [1] 4694
+## 
+## $drat
+## [1] 115.09
+## 
+## $wt
+## [1] 102.952
+## 
+## $qsec
+## [1] 571.16
+## 
+## $vs
+## [1] 14
+## 
+## $am
+## [1] 13
+## 
+## $gear
+## [1] 118
+## 
+## $carb
+## [1] 90
+```
+]
+
+.pull-right[
+
+```r
+mtcars %&gt;% map(mean)
+```
+
+```
+## $mpg
+## [1] 20.09062
+## 
+## $cyl
+## [1] 6.1875
+## 
+## $disp
+## [1] 230.7219
+## 
+## $hp
+## [1] 146.6875
+## 
+## $drat
+## [1] 3.596563
+## 
+## $wt
+## [1] 3.21725
+## 
+## $qsec
+## [1] 17.84875
+## 
+## $vs
+## [1] 0.4375
+## 
+## $am
+## [1] 0.40625
+## 
+## $gear
+## [1] 3.6875
+## 
+## $carb
+## [1] 2.8125
+```
+]
+
+??? 
+
+LHS and RHS same thing showing different way of coding
+Things to note:
+1. same number results as prev slide, retained metadata- good
+2. the prefix '.' to avoid arg name clashing
+3. the need to bind back `list_rbind()`
+
+---
+
+A great visual representation of what we just did
+![](./img/map-list.png)
+Image source: https://adv-r.hadley.nz/functionals.html
+
+???
+
+View as transposed dataframe
+
+---
+
+To put it simply, `map` takes a vector and a function, calls the function once for each element of the vector, and returns the results in a list.
+
+![](./img/map.png)
+
+???
+
+Can see this way bc dataframe is essentially as list of vectors
+View as a list of anything
+Lets ignore the differences between vector and a list for now
+
+---
+
+A simpler case would be
+
+```r
+power_of_two = function(x) x ^ 2 
+c(1, 2, 3) %&gt;% map(power_of_two)
+```
+
+```
+## [[1]]
+## [1] 1
+## 
+## [[2]]
+## [1] 4
+## 
+## [[3]]
+## [1] 9
+```
+
+---
+
+It also supports anonymous (lambda) functions
+
+--
+
+Representing as a **recipe** syntax
+.pull-left[
+
+```r
+c(1, 2, 3) %&gt;% map(~ .x ^ 2)
+```
+
+```
+## [[1]]
+## [1] 1
+## 
+## [[2]]
+## [1] 4
+## 
+## [[3]]
+## [1] 9
+```
+]
+
+--
+
+.pull-right[
+Or, using the new syntax (since version 4.1.0)
+
+```r
+c(1, 2, 3) %&gt;% map(\(x) x ^ 2)
+```
+
+```
+## [[1]]
+## [1] 1
+## 
+## [[2]]
+## [1] 4
+## 
+## [[3]]
+## [1] 9
+```
+]
+
+???
+
+Personally prefer using recipe, so I can be clear on what happens to which argument
+
+---
+
+class: inverse, middle, center
+# 3. Meeting the Wider Family
+
+---
+
+Introducing the first cousin of `map`...
+
+--
+
+`map2`
+
+
+```r
+map2(.x = c(1, 2, 3),
+     .y = c(7, 7, 7),
+     .f = sum
+     )
+```
+
+```
+## [[1]]
+## [1] 8
+## 
+## [[2]]
+## [1] 9
+## 
+## [[3]]
+## [1] 10
+```
+
+--
+
+&gt; What if we want to input four arguments?
+
+---
+
+# pmap
+
+
+```r
+pmap(.l = list(c(1, 2, 3),
+               c(" - ", " ~ ", " &gt; "),
+               c(1e4, 8e-2, 3e1),
+               Sys.time()),
+     .f = paste0
+     )
+```
+
+```
+## [[1]]
+## [1] "1 - 100002024-01-12 08:44:13.169069"
+## 
+## [[2]]
+## [1] "2 ~ 0.082024-01-12 08:44:13.169069"
+## 
+## [[3]]
+## [1] "3 &gt; 302024-01-12 08:44:13.169069"
+```
+
+???
+
+Recycling rule applies, so be careful
+
+---
+
+# walk
+
+.pull-left[
+
+```r
+c(1, 2, 3, 4) %&gt;% map(print)
+```
+
+```
+## [1] 1
+## [1] 2
+## [1] 3
+## [1] 4
+```
+
+```
+## [[1]]
+## [1] 1
+## 
+## [[2]]
+## [1] 2
+## 
+## [[3]]
+## [1] 3
+## 
+## [[4]]
+## [1] 4
+```
+]
+.pull-right[
+
+```r
+c(1, 2, 3, 4) %&gt;% walk(print)
+```
+
+```
+## [1] 1
+## [1] 2
+## [1] 3
+## [1] 4
+```
+]
+
+???
+
+Side effects
+
+---
+
+# map_  suffix
+.pull-left[
+
+```r
+x = c("a", "b", "c")
+map(x, toupper)
+```
+
+```
+## [[1]]
+## [1] "A"
+## 
+## [[2]]
+## [1] "B"
+## 
+## [[3]]
+## [1] "C"
+```
+]
+
+.pull-right[
+
+```r
+map_chr(x, toupper)
+```
+
+```
+## [1] "A" "B" "C"
+```
+
+```r
+# map_dfr(list(mtcars, iris), ~select(.x, 1))
+```
+]
+
+---
+
+# the i prefix
+
+.pull-left[
+
+```r
+x = list(A = "a", B = "b", C = "c")
+map2(.x = x, .y = names(x), paste0)
+```
+
+```
+## $A
+## [1] "aA"
+## 
+## $B
+## [1] "bB"
+## 
+## $C
+## [1] "cC"
+```
+]
+
+.pull-right[
+
+```r
+imap(x, paste0)
+```
+
+```
+## $A
+## [1] "aA"
+## 
+## $B
+## [1] "bB"
+## 
+## $C
+## [1] "cC"
+```
+]
+
+---
+
+# reduce, accumulate
+
+
+```r
+c(1, 2, 3, 4) %&gt;% reduce(`*`) 
+```
+
+```
+## [1] 24
+```
+
+```r
+c(1, 2, 3, 4) %&gt;% accumulate(`*`) 
+```
+
+```
+## [1]  1  2  6 24
+```
+
+![](./img/reduce.png)
+
+Doing things sequentially, esp useful for `_joins`
+
+???
+
+Remember I mentioned a couple of times, map-reduce?
+Turned into cummulative sum function
+Think about how it relates to concept of idempotent
+
+
+---
+
+class: inverse, middle, center
+# 4. Passing Additional Function Arguments 
+
+---
+
+The most intuitive way is to create a custom wrapper function
+
+```r
+*my_sum = function(x, y) sum(x, y, na.rm = TRUE)
+
+map2(.x = c(1, NA, 3),
+     .y = c(NA, 7, 7),
+*    .f = my_sum
+     )
+```
+
+```
+## [[1]]
+## [1] 1
+## 
+## [[2]]
+## [1] 7
+## 
+## [[3]]
+## [1] 10
+```
+
+---
+
+Another way is to wrap it up in an anonymous function in `map`
+
+
+```r
+map2(.x = c(1, NA, 3),
+     .y = c(NA, 7, 7),
+*    .f = ~sum(.x, .y, na.rm = TRUE)
+     )
+```
+
+```
+## [[1]]
+## [1] 1
+## 
+## [[2]]
+## [1] 7
+## 
+## [[3]]
+## [1] 10
+```
+
+???
+
+Personal preferance if fits into one line
+
+---
+
+Yet another, to utilise `...` argument provided
+
+
+```r
+map2(.x = c(1, NA, 3),
+     .y = c(NA, 7, 7),
+*    .f = sum,
+*    na.rm = TRUE
+     )
+```
+
+```
+## [[1]]
+## [1] 1
+## 
+## [[2]]
+## [1] 7
+## 
+## [[3]]
+## [1] 10
+```
+
+---
+
+class: inverse, center, middle
+# 4. A Glimpse of Other Functionalities
+
+---
+
+# every, some, none predicates
+
+
+```r
+x = list(c(1, 2),
+         c(NA, 4),
+         c("a", "b"))
+every(x, is.character)
+```
+
+```
+## [1] FALSE
+```
+
+```r
+some(x, is.character)
+```
+
+```
+## [1] TRUE
+```
+
+```r
+none(x, is.character)
+```
+
+```
+## [1] FALSE
+```
+
+---
+
+# list_transpose for turning a vector inside out
+
+.pull-left[
+
+```r
+x = list(list(a = 1, b = 2), 
+         list(a = 3, b = 4), 
+         list(a = 5, b = 6))
+x
+```
+
+```
+## [[1]]
+## [[1]]$a
+## [1] 1
+## 
+## [[1]]$b
+## [1] 2
+## 
+## 
+## [[2]]
+## [[2]]$a
+## [1] 3
+## 
+## [[2]]$b
+## [1] 4
+## 
+## 
+## [[3]]
+## [[3]]$a
+## [1] 5
+## 
+## [[3]]$b
+## [1] 6
+```
+]
+
+.pull-left[
+
+```r
+list_transpose(x)
+```
+
+```
+## $a
+## [1] 1 3 5
+## 
+## $b
+## [1] 2 4 6
+```
+]
+
+---
+
+# pluck and chuck for accessing elements
+
+.pull-left[
+
+```r
+x = list(A = "a", B = list(A = NA, B = list(A = 1, B = 2)))
+x[[2]][[2]][[1]]
+```
+
+```
+## [1] 1
+```
+
+```r
+x[[c(2, 2, 1)]]
+```
+
+```
+## [1] 1
+```
+]
+
+.pull-right[
+
+```r
+pluck(x, 2, 2, 1)
+```
+
+```
+## [1] 1
+```
+
+```r
+chuck(x, 2, 2, 1)
+```
+
+```
+## [1] 1
+```
+]
+
+---
+
+# pluck and chuck for accessing elements
+
+.pull-left[
+
+```r
+x[[3]]
+```
+
+```
+## Error in x[[3]]: subscript out of bounds
+```
+]
+
+.pull-right[
+
+```r
+pluck(x, 3)
+```
+
+```
+## NULL
+```
+
+```r
+chuck(x, 3)
+```
+
+```
+## Error in `chuck()`:
+## ! Index 1 exceeds the length of plucked object (3 &gt; 2).
+```
+]
+
+---
+
+# safely for capturing errors
+
+.pull-left[
+
+```r
+x = list(c(1, 2),
+         "mistake")
+map(x, sum)
+```
+
+```
+## Error in `map()`:
+## ℹ In index: 2.
+## Caused by error:
+## ! invalid 'type' (character) of argument
+```
+]
+
+.pull-right[
+
+```r
+map(x, safely(sum))
+```
+
+```
+## [[1]]
+## [[1]]$result
+## [1] 3
+## 
+## [[1]]$error
+## NULL
+## 
+## 
+## [[2]]
+## [[2]]$result
+## NULL
+## 
+## [[2]]$error
+## &lt;simpleError in .Primitive("sum")(..., na.rm = na.rm): invalid 'type' (character) of argument&gt;
+```
+]
+
+???
+
+so that fine cases are not affected
+
+---
+
+# ... and SO MUCH MORE
+
+
+---
+class: center, middle
+
+# Questions and Discussions   
+1. What are the benefits of using `map` as opposed to loops?
+2. What about using other functions within `purrr`?
+3. What existing projects can benefit from adapting functional programming tools?
+
+---
+class: inverse, center, middle
+
+# Thank you
+
+???
+
+Questions, Comments, Feedback welcomed
+    </textarea>
+<style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
+<script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+<script>var slideshow = remark.create({
+"highlightStyle": "github",
+"highlightLines": true,
+"countIncrementalSlides": false
+});
+if (window.HTMLWidgets) slideshow.on('afterShowSlide', function (slide) {
+  window.dispatchEvent(new Event('resize'));
+});
+(function(d) {
+  var s = d.createElement("style"), r = d.querySelector(".remark-slide-scaler");
+  if (!r) return;
+  s.type = "text/css"; s.innerHTML = "@page {size: " + r.style.width + " " + r.style.height +"; }";
+  d.head.appendChild(s);
+})(document);
+
+(function(d) {
+  var el = d.getElementsByClassName("remark-slides-area");
+  if (!el) return;
+  var slide, slides = slideshow.getSlides(), els = el[0].children;
+  for (var i = 1; i < slides.length; i++) {
+    slide = slides[i];
+    if (slide.properties.continued === "true" || slide.properties.count === "false") {
+      els[i - 1].className += ' has-continuation';
+    }
+  }
+  var s = d.createElement("style");
+  s.type = "text/css"; s.innerHTML = "@media print { .has-continuation { display: none; } }";
+  d.head.appendChild(s);
+})(document);
+// delete the temporary CSS (for displaying all slides initially) when the user
+// starts to view slides
+(function() {
+  var deleted = false;
+  slideshow.on('beforeShowSlide', function(slide) {
+    if (deleted) return;
+    var sheets = document.styleSheets, node;
+    for (var i = 0; i < sheets.length; i++) {
+      node = sheets[i].ownerNode;
+      if (node.dataset["target"] !== "print-only") continue;
+      node.parentNode.removeChild(node);
+    }
+    deleted = true;
+  });
+})();
+// add `data-at-shortcutkeys` attribute to <body> to resolve conflicts with JAWS
+// screen reader (see PR #262)
+(function(d) {
+  let res = {};
+  d.querySelectorAll('.remark-help-content table tr').forEach(tr => {
+    const t = tr.querySelector('td:nth-child(2)').innerText;
+    tr.querySelectorAll('td:first-child .key').forEach(key => {
+      const k = key.innerText;
+      if (/^[a-z]$/.test(k)) res[k] = t;  // must be a single letter (key)
+    });
+  });
+  d.body.setAttribute('data-at-shortcutkeys', JSON.stringify(res));
+})(document);
+(function() {
+  "use strict"
+  // Replace <script> tags in slides area to make them executable
+  var scripts = document.querySelectorAll(
+    '.remark-slides-area .remark-slide-container script'
+  );
+  if (!scripts.length) return;
+  for (var i = 0; i < scripts.length; i++) {
+    var s = document.createElement('script');
+    var code = document.createTextNode(scripts[i].textContent);
+    s.appendChild(code);
+    var scriptAttrs = scripts[i].attributes;
+    for (var j = 0; j < scriptAttrs.length; j++) {
+      s.setAttribute(scriptAttrs[j].name, scriptAttrs[j].value);
+    }
+    scripts[i].parentElement.replaceChild(s, scripts[i]);
+  }
+})();
+(function() {
+  var links = document.getElementsByTagName('a');
+  for (var i = 0; i < links.length; i++) {
+    if (/^(https?:)?\/\//.test(links[i].getAttribute('href'))) {
+      links[i].target = '_blank';
+    }
+  }
+})();
+// adds .remark-code-has-line-highlighted class to <pre> parent elements
+// of code chunks containing highlighted lines with class .remark-code-line-highlighted
+(function(d) {
+  const hlines = d.querySelectorAll('.remark-code-line-highlighted');
+  const preParents = [];
+  const findPreParent = function(line, p = 0) {
+    if (p > 1) return null; // traverse up no further than grandparent
+    const el = line.parentElement;
+    return el.tagName === "PRE" ? el : findPreParent(el, ++p);
+  };
+
+  for (let line of hlines) {
+    let pre = findPreParent(line);
+    if (pre && !preParents.includes(pre)) preParents.push(pre);
+  }
+  preParents.forEach(p => p.classList.add("remark-code-has-line-highlighted"));
+})(document);</script>
+
+<script>
+slideshow._releaseMath = function(el) {
+  var i, text, code, codes = el.getElementsByTagName('code');
+  for (i = 0; i < codes.length;) {
+    code = codes[i];
+    if (code.parentNode.tagName !== 'PRE' && code.childElementCount === 0) {
+      text = code.textContent;
+      if (/^\\\((.|\s)+\\\)$/.test(text) || /^\\\[(.|\s)+\\\]$/.test(text) ||
+          /^\$\$(.|\s)+\$\$$/.test(text) ||
+          /^\\begin\{([^}]+)\}(.|\s)+\\end\{[^}]+\}$/.test(text)) {
+        code.outerHTML = code.innerHTML;  // remove <code></code>
+        continue;
+      }
+    }
+    i++;
+  }
+};
+slideshow._releaseMath(document);
+</script>
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+(function () {
+  var script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.src  = 'https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-MML-AM_CHTML';
+  if (location.protocol !== 'file:' && /^https?:/.test(script.src))
+    script.src  = script.src.replace(/^https?:/, '');
+  document.getElementsByTagName('head')[0].appendChild(script);
+})();
+</script>
+  </body>
+</html>

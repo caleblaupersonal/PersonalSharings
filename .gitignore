@@ -33,7 +33,7 @@
 *.zip
 *.tar
 *.tar.gz
-*.html 
+#*.html 
 *.htm 
 *.mht
 *.mhtml

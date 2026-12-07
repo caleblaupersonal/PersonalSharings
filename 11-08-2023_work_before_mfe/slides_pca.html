@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="" xml:lang="">
+  <head>
+    <title>DP&amp;A Technical Session</title>
+    <meta charset="utf-8" />
+    <meta name="author" content="Caleb Lau" />
+    <meta name="date" content="2023-08-25" />
+    <script src="libs/header-attrs/header-attrs.js"></script>
+    <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
+  </head>
+  <body>
+    <textarea id="source">
+class: center, middle, inverse, title-slide
+
+.title[
+# DP&amp;A Technical Session
+]
+.subtitle[
+## Work Before MfE- Collection Effort Index
+]
+.author[
+### Caleb Lau
+]
+.institute[
+### Ministry for the Environment
+]
+.date[
+### 2023-08-25
+]
+
+---
+
+
+
+
+
+---
+class: center, middle
+
+# Collection Effort Index
+
+### A proxy indicator 
+
+##### To indicate how much collector effort might be required to get a census response
+
+???
+
+To represent an abstract concept that cannot be measured directly
+
+Picked topic because it could be a way of representing Environmental Indicator
+
+Being used to allocate funding to the field staff (on the ground), as a scalar
+
+---
+
+# Outline
+
+### - Methodology to creating an Index
+
+### - High Level Steps
+
+### - Understanding PCA through an example in R
+
+---
+class: inverse, center, middle
+
+# Methodology
+
+### to create an Index
+
+---
+
+Adapted the method used to develop [NZ Deprivation Index](https://www.otago.ac.nz/wellington/otago823833.pdf)
+
+![](./img/nzdep.png)
+
+The main idea is to create a response variable out of many predictor variables, which we think would contribute towards the concept.
+
+---
+
+## Representing in mathematical notation
+
+A typical regression equation
+
+
+```r
+ y = β1*x1 + β2*x2 + β3*x3 + ε
+```
+
+With data on predictor `x`s and response variables `y`, we could build a prediction model when we get new predictor variables
+
+--
+
+When the response variable cannot be measured, we are left with the RHS
+
+```r
+ β1*x1 + β2*x2 + β3*x3
+```
+
+We could use the predictor variables to create a **proxy response variable**
+
+???
+
+The downside is, it is really hard to assess the validity of the created index.
+NZDep uses another variable- `smoking` variable from their understanding it being strongly correlation with `deprived areas`
+Though that takes away `smoking` variable from being a contributor
+
+---
+class: inverse, center, middle
+# High Level Steps
+
+---
+
+## 1. Compile List of Predictor Variables
+
+--
+
+Based on subject matter area knowledge
+&gt; What characteristics of the area would likely contribute to or are associated with increased collector effort?
+
+--
+
+This could be based on common logic, or based on past experience.
+
+For instance, we included
+- `access to internet`
+- `young age group`
+- `single person households`
+- `highly deprived areas`, etc.
+
+???
+
+For NZDep, they included the previous instances' index
+We did not have the priviledge, as there werent one in the last census instance,
+and the one created before would have been irrelevant
+
+---
+
+## 2. Perform Correlation Analysis
+
+--
+
+To unite the **direction of correlation**, the minority predictor variables that are of opposing sign were removed.
+
+To achieve **parsimony**, only keeping top 10 predictor variables
+
+Now we have a compact list of predictor variables
+
+???
+
+Positive or negative
+
+10 being an arbitrary number, simply following
+
+---
+
+## 3. Perform Principal Component Analysis (PCA)
+
+--
+
+This is a **re-projection** technique
+
+We use it for **dimensionality reduction**
+
+Refer [Principal Component Analysis Explained Visually](https://setosa.io/ev/principal-component-analysis)
+
+![](./img/setosa_scrnshot.png)
+
+---
+
+### Interim Steps Include
+
+--
+
+- **Engagement** with experienced planner and census collector in the field
+- Finding **data sources**
+- **Deriving variables** into area level proportions
+- **Transforming categorical data**
+  + Deciding the size of the numerator group. e.g. what defines `young male`? 20-39? 18-35?
+  + Defining the population of the denominator. Should this be standardised across the analysis?
+- Defining **analysis population** - Census night or usual residence? Should we adjust to coverage error? Should we include non private dwellings?
+- Dealing with **NAs**- should we exclude the area because they dont have enough data for one particular predictor variable? or should the predictor variable be excluded?
+- Considering **data quality**- how reliable is the data?
+- What kind of **assumptions** we need to make in order for the analysis to happen? how realistic are they?
+
+???
+
+The difference between a good analysis/ study, is the assumptions made
+And the considerations
+
+---
+class: inverse, center, middle
+
+# Understanding PCA
+
+### through an example in R
+
+---
+
+Example code from [Principal Component Analysis (PCA) in R](https://statisticsglobe.com/principal-component-analysis-r)
+
+
+
+```r
+head(data_biopsy)
+```
+
+```
+##   V1 V2 V3 V4 V5 V6 V7 V8 V9
+## 1  5  1  1  1  2  1  3  1  1
+## 2  5  4  4  5  7 10  3  2  1
+## 3  3  1  1  1  2  2  3  1  1
+## 4  6  8  8  1  3  4  3  7  1
+## 5  4  1  1  3  2  1  3  1  1
+## 6  8 10 10  8  7 10  9  7  1
+```
+--
+
+Taking note of the dimension
+
+```r
+dim(data_biopsy)
+```
+
+```
+*## [1] 683   9
+```
+
+---
+
+### Performing PCA
+
+
+```r
+biopsy_pca &lt;- prcomp(data_biopsy, scale = TRUE)
+```
+
+How does the dimension of this new dataset compare to pre-projection?
+
+--
+
+
+```r
+dim(biopsy_pca$x)
+```
+
+```
+*## [1] 683   9
+```
+
+---
+
+### Understanding the reprojected variables
+
+To visualise the new variables axes
+
+```r
+fviz_pca_biplot(biopsy_pca, label = "var")
+```
+
+![](slides_pca_files/figure-html/dim-plot-1.svg)&lt;!-- --&gt;
+
+---
+
+### Visualising how much each new variable is explained
+
+
+```r
+fviz_eig(biopsy_pca, addlabels = TRUE, ylim = c(0, 70))
+```
+
+![](slides_pca_files/figure-html/PC-plot-1.svg)&lt;!-- --&gt;
+
+---
+
+### Now we have our proxy variable!
+
+By picking `PC1`
+
+We have a single variable to represent **65.5%** of the total variance of the 9 initial variables combined.
+
+`PC1` is our the indicator for the abstract concept
+
+We then split it up into deciles to get our relative unit (area) based index
+
+
+```r
+res = as.data.frame(biopsy_pca$x)
+res$Area = paste0("area_", 1:nrow(res))
+res$Decile =
+  res$PC1 |&gt; 
+  cut(breaks = quantile(res$PC1, probs = seq(0, 1, 0.1)),
+      labels = 1:10)
+res |&gt; dplyr::select(Area, Decile, PC1)  
+```
+
+```
+##         Area Decile         PC1
+## 1     area_1      6  1.46909459
+## 2     area_2      3 -1.44099035
+## 3     area_3      6  1.59131147
+## 4     area_4      3 -1.47872796
+## 5     area_5      5  1.34387680
+## 6     area_6      1 -5.01065421
+## 7     area_7      5  1.06984983
+## 8     area_8      7  1.66400927
+## 9     area_9      6  1.54118108
+## 10   area_10      6  1.59308565
+## 11   area_11     10  2.04868306
+## 12   area_12      9  1.93148987
+## 13   area_13      4  0.08079272
+## 14   area_14      7  1.71352835
+## 15   area_15      2 -3.76075743
+## 16   area_16      4 -1.06393266
+## 17   area_17      7  1.71731892
+## 18   area_18      6  1.57618006
+## 19   area_19      3 -2.55462167
+## 20   area_20      5  1.36200911
+## 21   area_21      3 -2.45724070
+## 22   area_22      2 -3.01160695
+## 23   area_23      8  1.82440440
+## 25   area_24      8  1.89743650
+## 26   area_25      4 -0.35767079
+## 27   area_26      8  1.85141769
+## 28   area_27      6  1.61023344
+## 29   area_28      9  1.93148987
+## 30   area_29      9  1.92703070
+## 31   area_30      9  1.97565096
+## 32   area_31      8  1.79035102
+## 33   area_32      2 -3.23746269
+## 34   area_33      7  1.67419939
+## 35   area_34      7  1.69806264
+## 36   area_35      9  1.93148987
+## 37   area_36      1 -4.32472078
+## 38   area_37      4  0.82446699
+## 39   area_38      3 -1.87137717
+## 40   area_39      4 -1.35257036
+## 42   area_40      4 -1.02288472
+## 43   area_41      2 -3.79453074
+## 44   area_42      3 -1.44816946
+## 45   area_43      1 -4.27254124
+## 46   area_44      9  1.90571344
+## 47   area_45      3 -2.11744104
+## 48   area_46      9  2.03857535
+## 49   area_47      5  1.34387680
+## 50   area_48      3 -2.33748194
+## 51   area_49      4 -0.91478962
+## 52   area_50      4  0.01382587
+## 53   area_51      3 -1.84512803
+## 54   area_52      2 -3.78151255
+## 55   area_53      2 -2.76510438
+## 56   area_54      3 -1.77148987
+## 57   area_55      2 -2.59782482
+## 58   area_56      4 -0.81982507
+## 59   area_57      4 -0.62267282
+## 60   area_58      4 -0.45193084
+## 61   area_59      4 -1.21504373
+## 62   area_60      9  1.94662128
+## 63   area_61      2 -3.28794128
+## 64   area_62      4 -0.69064728
+## 65   area_63      9  2.03857535
+## 66   area_64      4 -1.36533876
+## 67   area_65      6  1.57618006
+## 68   area_66      3 -1.91407294
+## 69   area_67      2 -3.77064810
+## 70   area_68      8  1.78750265
+## 71   area_69      5  1.35754993
+## 72   area_70      1 -4.52726967
+## 73   area_71      4  0.60564555
+## 74   area_72      2 -3.22592757
+## 75   area_73      4 -0.86929088
+## 76   area_74      5  1.42806796
+## 77   area_75      7  1.65955009
+## 78   area_76      5  1.24561527
+## 79   area_77      6  1.49935739
+## 80   area_78      8  1.78024331
+## 81   area_79      5  1.12646714
+## 82   area_80      6  1.60116729
+## 83   area_81      5  1.34486131
+## 84   area_82      5  1.02675605
+## 85   area_83      1 -4.37902301
+## 86   area_84      1 -4.09284908
+## 87   area_85      4 -1.11372328
+## 88   area_86      2 -2.89037144
+## 89   area_87      6  1.57618006
+## 90   area_88      7  1.66409168
+## 91   area_89      8  1.89743650
+## 92   area_90      8  1.84939162
+## 93   area_91      6  1.57618006
+## 94   area_92      9  2.03857535
+## 95   area_93      8  1.79035102
+## 96   area_94      8  1.89743650
+## 97   area_95      9  1.95647710
+## 98   area_96      6  1.46909459
+## 99   area_97      1 -4.31113138
+## 100  area_98      1 -4.04302122
+## 101  area_99      3 -2.52022175
+## 102 area_100      4  0.14799147
+## 103 area_101      5  1.44983831
+## 104 area_102      4 -0.58252845
+## 105 area_103      1 -5.98210983
+## 106 area_104      4 -0.96328309
+## 107 area_105      2 -3.10329496
+## 108 area_106      2 -3.33043368
+## 109 area_107      8  1.81870765
+## 110 area_108      3 -2.34909949
+## 111 area_109      4  0.80585693
+## 112 area_110      4 -1.27402901
+## 113 area_111      3 -2.49058114
+## 114 area_112      1 -4.11315659
+## 115 area_113      5  1.12454910
+## 116 area_114      8  1.81189791
+## 117 area_115      4  0.44480018
+## 118 area_116      2 -3.53588871
+## 119 area_117      7  1.69331293
+## 120 area_118      6  1.46707820
+## 121 area_119      7  1.65494311
+## 122 area_120      5  1.35999272
+## 123 area_121      1 -4.24308807
+## 124 area_122      3 -1.52195043
+## 125 area_123      2 -3.53777311
+## 126 area_124      9  2.03857535
+## 127 area_125      2 -2.85742101
+## 128 area_126      7  1.68326554
+## 129 area_127      3 -1.63603012
+## 130 area_128      5  0.96974169
+## 131 area_129      5  1.35754993
+## 132 area_130      8  1.79035102
+## 133 area_131      1 -4.12922094
+## 134 area_132      7  1.71447054
+## 135 area_133      7  1.67315783
+## 136 area_134      5  1.15727281
+## 137 area_135      7  1.71731892
+## 138 area_136      9  1.96554325
+## 139 area_137      6  1.59097716
+## 141 area_138      9  1.96554325
+## 142 area_139     10  2.07262873
+## 143 area_140      3 -1.60704212
+## 144 area_141      8  1.81189791
+## 145 area_142      9  1.93148987
+## 147 area_143      4 -0.70075655
+## 148 area_144      8  1.79537471
+## 149 area_145      4 -0.50833178
+## 150 area_146      1 -4.99712318
+## 151 area_147     10  2.04868306
+## 152 area_148      3 -1.55871091
+## 153 area_149      1 -4.01499103
+## 154 area_150      7  1.67454962
+## 155 area_151     10  2.17971420
+## 156 area_152      4 -1.09279690
+## 157 area_153      8  1.78800033
+## 158 area_154      8  1.79035102
+## 160 area_155      1 -4.97333510
+## 161 area_156      2 -3.27430693
+## 162 area_157      5  1.46624621
+## 163 area_158      7  1.68326554
+## 164 area_159      5  1.23372952
+## 166 area_160      5  1.37429214
+## 167 area_161      2 -3.71337825
+## 168 area_162      1 -3.91914962
+## 169 area_163      7  1.68326554
+## 170 area_164     10  2.21480914
+## 171 area_165      9  1.96554325
+## 172 area_166      8  1.89743650
+## 173 area_167      9  2.03857535
+## 174 area_168      1 -6.44814496
+## 175 area_169      3 -1.72939990
+## 176 area_170      1 -3.83493862
+## 177 area_171      8  1.79035102
+## 178 area_172      2 -3.46326948
+## 179 area_173      6  1.57618006
+## 180 area_174      4 -0.69693165
+## 181 area_175     10  2.04868306
+## 182 area_176     10  2.17971420
+## 183 area_177      5  1.36200911
+## 184 area_178      2 -3.71341074
+## 185 area_179      3 -1.99008264
+## 186 area_180      9  1.94159758
+## 187 area_181      2 -2.71602531
+## 188 area_182      1 -5.09282798
+## 189 area_183      2 -3.75858426
+## 190 area_184      6  1.52051972
+## 191 area_185      1 -4.93719430
+## 192 area_186      1 -4.85827644
+## 193 area_187      6  1.61023344
+## 194 area_188      8  1.89743650
+## 195 area_189      7  1.68326554
+## 196 area_190      6  1.57618006
+## 197 area_191      3 -2.38966531
+## 198 area_192      5  1.12063969
+## 199 area_193     10  2.17971420
+## 200 area_194      8  1.82440440
+## 201 area_195      2 -3.80844656
+## 202 area_196      1 -3.91206632
+## 203 area_197      8  1.89743650
+## 204 area_198      6  1.46909459
+## 205 area_199      8  1.89743650
+## 206 area_200      1 -5.23327433
+## 207 area_201      2 -2.99125406
+## 208 area_202     10  2.04868306
+## 209 area_203     10  2.04868306
+## 210 area_204      6  1.62034115
+## 211 area_205      1 -5.79343660
+## 212 area_206      1 -3.83804515
+## 213 area_207      8  1.89743650
+## 214 area_208      1 -5.90323801
+## 215 area_209      1 -4.88334717
+## 216 area_210      2 -3.40496381
+## 217 area_211      9  2.03857535
+## 218 area_212      8  1.89743650
+## 219 area_213      1 -3.91985997
+## 220 area_214      5  1.10932560
+## 221 area_215      8  1.78128487
+## 222 area_216      1 -4.17262465
+## 223 area_217      5  1.26844592
+## 224 area_218      3 -1.79530354
+## 225 area_219      2 -3.20511243
+## 226 area_220      9  2.03857535
+## 227 area_221      2 -3.38501618
+## 228 area_222      2 -3.06458996
+## 229 area_223     10  2.04868306
+## 230 area_224      1 -5.42760826
+## 231 area_225      3 -2.04147728
+## 232 area_226      2 -3.69697261
+## 233 area_227      4 -0.60112681
+## 234 area_228      3 -1.83147137
+## 235 area_229      4  0.60754142
+## 237 area_230      1 -4.77800867
+## 238 area_231      2 -3.40394861
+## 239 area_232      1 -5.44617920
+## 240 area_233      3 -1.42170831
+## 241 area_234      4  0.81342489
+## 242 area_235      6  1.60220884
+## 243 area_236      8  1.79035102
+## 244 area_237      5  1.24734249
+## 245 area_238      8  1.89743650
+## 246 area_239      5  1.26098888
+## 247 area_240      1 -4.53581722
+## 248 area_241      4 -0.55938722
+## 249 area_242      5  1.02651080
+## 251 area_243      9  1.92913918
+## 252 area_244      3 -2.45887846
+## 253 area_245      4 -1.28803993
+## 254 area_246      2 -3.79453074
+## 255 area_247      2 -3.28794128
+## 256 area_248      3 -1.57968122
+## 257 area_249      9  1.96554325
+## 258 area_250      8  1.82440440
+## 259 area_251      7  1.68326554
+## 260 area_252      3 -1.46157533
+## 261 area_253      2 -3.01985760
+## 262 area_254      1 -5.47348685
+## 263 area_255      2 -3.69640240
+## 264 area_256      2 -3.01800860
+## 265 area_257      2 -3.32508238
+## 266 area_258      5  0.98013548
+## 267 area_259      3 -2.52114597
+## 268 area_260      4 -0.73010829
+## 269 area_261      2 -3.65894915
+## 270 area_262      8  1.89743650
+## 271 area_263      3 -1.97407814
+## 272 area_264      6  1.46909459
+## 273 area_265      4 -0.73010829
+## 274 area_266      4  0.10468861
+## 275 area_267      6  1.57333169
+## 277 area_268      8  1.82440440
+## 278 area_269      9  2.03857535
+## 279 area_270      8  1.89743650
+## 280 area_271      3 -2.40649176
+## 281 area_272      7  1.68326554
+## 282 area_273      7  1.67419939
+## 283 area_274      3 -1.73533827
+## 284 area_275      3 -1.40047346
+## 285 area_276      3 -2.39849342
+## 286 area_277      1 -5.80106671
+## 287 area_278      1 -6.73073261
+## 288 area_279      7  1.67315783
+## 289 area_280      4 -0.83266620
+## 290 area_281      2 -3.55854413
+## 291 area_282     10  2.17971420
+## 292 area_283      8  1.89743650
+## 294 area_284      4 -1.30513155
+## 296 area_285      2 -2.92588033
+## 297 area_286      4 -0.86175187
+## 299 area_287      4  0.85214290
+## 300 area_288      3 -2.15344747
+## 301 area_289      2 -2.95885940
+## 302 area_290      8  1.89743650
+## 303 area_291      1 -6.65444771
+## 304 area_292      8  1.89743650
+## 305 area_293      3 -1.60756763
+## 306 area_294      2 -3.18151605
+## 307 area_295      8  1.89743650
+## 308 area_296      8  1.89743650
+## 309 area_297      2 -3.31373619
+## 310 area_298      5  1.03317154
+## 311 area_299      8  1.78024331
+## 312 area_300     10  2.17971420
+## 313 area_301      3 -2.54742607
+## 314 area_302     10  2.17971420
+## 315 area_303     10  2.18982192
+## 317 area_304      4 -1.29169006
+## 318 area_305      1 -3.91256559
+## 319 area_306      5  1.44369680
+## 320 area_307      4 -1.28122558
+## 321 area_308      2 -2.57507075
+## 323 area_309      7  1.68326554
+## 324 area_310      3 -1.54940419
+## 325 area_311      8  1.89743650
+## 326 area_312      5  1.35396167
+## 327 area_313      4 -0.50599873
+## 328 area_314      9  2.03857535
+## 329 area_315      3 -2.20934957
+## 330 area_316      3 -2.26507805
+## 331 area_317      4 -1.38032985
+## 332 area_318      5  1.33623268
+## 333 area_319      5  1.13357293
+## 334 area_320      3 -1.60715850
+## 335 area_321      3 -1.90517868
+## 336 area_322     10  2.17971420
+## 337 area_323      3 -1.91323376
+## 338 area_324      8  1.89743650
+## 339 area_325     10  2.18982192
+## 340 area_326      3 -1.50766169
+## 341 area_327      3 -1.50929419
+## 342 area_328      8  1.89743650
+## 343 area_329     10  2.07262873
+## 344 area_330     10  2.17971420
+## 345 area_331      1 -4.14818094
+## 346 area_332     10  2.17971420
+## 347 area_333      5  1.01353137
+## 348 area_334     10  2.11109307
+## 349 area_335      4 -0.78743161
+## 350 area_336      4 -1.17449300
+## 351 area_337      6  1.51906903
+## 352 area_338      8  1.79035102
+## 353 area_339      4 -1.05805363
+## 354 area_340      1 -4.14050396
+## 355 area_341      9  2.03857535
+## 356 area_342      5  1.45613850
+## 357 area_343      4  0.14719830
+## 358 area_344      1 -5.55626253
+## 359 area_345      2 -3.28754052
+## 360 area_346      3 -1.57705149
+## 361 area_347      1 -6.86694611
+## 362 area_348      2 -2.84631845
+## 363 area_349      5  1.08742809
+## 364 area_350      4  0.66553406
+## 365 area_351      8  1.79035102
+## 366 area_352      9  1.93148987
+## 367 area_353      1 -6.02472839
+## 368 area_354      1 -4.57244438
+## 369 area_355      9  1.92703070
+## 370 area_356      9  1.93713841
+## 371 area_357      5  1.19126406
+## 372 area_358      9  1.92703070
+## 373 area_359      6  1.59097716
+## 374 area_360      6  1.49408181
+## 375 area_361      7  1.69806264
+## 376 area_362     10  2.17971420
+## 377 area_363      9  2.03857535
+## 378 area_364     10  2.18982192
+## 379 area_365      5  1.21476909
+## 380 area_366      4  0.53910966
+## 381 area_367     10  2.17971420
+## 382 area_368      2 -3.38369873
+## 383 area_369      5  1.20660503
+## 384 area_370     10  2.07262873
+## 385 area_371     10  2.07262873
+## 386 area_372      4  0.94767908
+## 387 area_373      3 -1.62239684
+## 388 area_374      4  0.70054634
+## 389 area_375      8  1.82155602
+## 390 area_376      5  1.25709895
+## 391 area_377      9  1.92242372
+## 392 area_378      2 -3.46533058
+## 393 area_379      8  1.82440440
+## 394 area_380     10  2.33096077
+## 395 area_381      7  1.66165857
+## 396 area_382      8  1.82440440
+## 397 area_383      7  1.68326554
+## 398 area_384      8  1.85845777
+## 399 area_385      6  1.59023727
+## 400 area_386      8  1.80279743
+## 401 area_387      1 -4.35348901
+## 402 area_388      9  1.96554325
+## 403 area_389      5  1.10908339
+## 404 area_390      7  1.68968103
+## 405 area_391      7  1.71324382
+## 406 area_392      9  2.03857535
+## 407 area_393      6  1.46674389
+## 408 area_394      9  2.03857535
+## 409 area_395      5  1.20743702
+## 410 area_396      7  1.69806264
+## 411 area_397      9  2.03857535
+## 413 area_398      1 -4.23103746
+## 414 area_399      5  1.34275283
+## 415 area_400      3 -2.04887438
+## 416 area_401      4 -0.04719103
+## 417 area_402      2 -3.65860872
+## 418 area_403      9  2.03857535
+## 419 area_404      4  0.76761809
+## 420 area_405      5  1.37042249
+## 421 area_406      5  1.01647911
+## 422 area_407      1 -4.87160511
+## 423 area_408      4  0.85516231
+## 424 area_409      5  1.35754993
+## 425 area_410      9  1.96554325
+## 426 area_411      1 -6.27472305
+## 427 area_412      4  0.87119699
+## 428 area_413      3 -2.26423496
+## 429 area_414      9  2.03857535
+## 430 area_415      9  1.93148987
+## 431 area_416      7  1.68017496
+## 432 area_417      4  0.82436434
+## 433 area_418      6  1.50029959
+## 434 area_419      6  1.48266496
+## 435 area_420      3 -2.20300502
+## 436 area_421      3 -2.33415242
+## 437 area_422      3 -2.55489239
+## 438 area_423      8  1.85845777
+## 439 area_424      5  1.37347100
+## 440 area_425      7  1.75137229
+## 441 area_426      2 -2.85513258
+## 442 area_427      4  0.87648015
+## 443 area_428      7  1.76350279
+## 444 area_429     10  2.08776013
+## 445 area_430      4  0.87822872
+## 446 area_431     10  2.07262873
+## 447 area_432     10  2.17971420
+## 448 area_433      7  1.75137229
+## 449 area_434     10  2.33096077
+## 450 area_435      1 -4.22777235
+## 451 area_436      7  1.63626222
+## 452 area_437      7  1.75137229
+## 453 area_438      7  1.73323999
+## 454 area_439      2 -3.31932946
+## 455 area_440      7  1.67291562
+## 456 area_441      4  0.37273760
+## 457 area_442      2 -3.54261748
+## 458 area_443      1 -4.07955798
+## 459 area_444      6  1.62503054
+## 460 area_445      6  1.49868879
+## 461 area_446      6  1.51906903
+## 462 area_447      6  1.59772695
+## 463 area_448      5  1.41198355
+## 464 area_449      7  1.74852392
+## 465 area_450      8  1.85845777
+## 466 area_451      1 -4.34203342
+## 467 area_452      2 -3.07187559
+## 468 area_453      2 -2.73263892
+## 469 area_454      8  1.85845777
+## 470 area_455      9  1.91223360
+## 471 area_456      9  1.97565096
+## 472 area_457      5  1.41198355
+## 473 area_458      8  1.79553338
+## 474 area_459      8  1.85845777
+## 475 area_460      7  1.75137229
+## 476 area_461      9  1.96554325
+## 477 area_462      7  1.73211602
+## 478 area_463      8  1.85845777
+## 479 area_464      7  1.62713902
+## 480 area_465      2 -3.23123865
+## 481 area_466      9  1.90261886
+## 482 area_467      5  1.02810910
+## 483 area_468   &lt;NA&gt; -7.01070988
+## 484 area_469      1 -4.06412442
+## 485 area_470      6  1.62503054
+## 486 area_471      9  1.91474936
+## 487 area_472      9  1.97565096
+## 488 area_473      1 -5.03658754
+## 489 area_474      4 -1.02724703
+## 490 area_475      4  0.41895317
+## 491 area_476     10  2.17971420
+## 492 area_477      3 -2.30311588
+## 493 area_478      8  1.86856548
+## 494 area_479      1 -4.26003212
+## 495 area_480      4 -0.23178242
+## 496 area_481      9  1.97565096
+## 497 area_482     10  2.33096077
+## 498 area_483      7  1.73422450
+## 499 area_484      7  1.71731892
+## 500 area_485      7  1.71731892
+## 501 area_486      5  1.36200911
+## 502 area_487      7  1.71731892
+## 503 area_488      6  1.60116729
+## 504 area_489      6  1.57618006
+## 505 area_490     10  2.17971420
+## 506 area_491      7  1.71707671
+## 507 area_492      1 -4.98459815
+## 508 area_493      9  1.90385198
+## 509 area_494      7  1.75137229
+## 510 area_495     10  2.07262873
+## 511 area_496     10  2.17971420
+## 512 area_497      6  1.61023344
+## 513 area_498      7  1.75137229
+## 514 area_499      9  1.97565096
+## 515 area_500      1 -3.86936653
+## 516 area_501      2 -3.43292545
+## 517 area_502     10  2.33096077
+## 518 area_503     10  2.18982192
+## 519 area_504      7  1.72304986
+## 520 area_505      3 -2.26282802
+## 521 area_506      9  2.02846764
+## 522 area_507      7  1.70721121
+## 523 area_508      3 -1.59634050
+## 524 area_509      3 -2.55130811
+## 525 area_510      8  1.82440440
+## 526 area_511      8  1.84939162
+## 527 area_512      8  1.85845777
+## 528 area_513      6  1.57618006
+## 529 area_514      5  1.27545168
+## 530 area_515      8  1.86856548
+## 531 area_516      3 -2.16207188
+## 532 area_517      6  1.46674389
+## 533 area_518     10  2.04868306
+## 534 area_519      8  1.82440440
+## 535 area_520      9  1.93148987
+## 536 area_521      6  1.52860136
+## 537 area_522      6  1.46909459
+## 538 area_523      5  1.34275283
+## 539 area_524      7  1.71731892
+## 540 area_525      6  1.50314796
+## 541 area_526      6  1.51827937
+## 542 area_527      9  1.96554325
+## 543 area_528      6  1.50290575
+## 544 area_529      7  1.71731892
+## 545 area_530      6  1.56265474
+## 546 area_531      6  1.61023344
+## 547 area_532      1 -4.62257067
+## 548 area_533     10  2.22387529
+## 549 area_534     10  2.11678981
+## 550 area_535      2 -2.70156628
+## 551 area_536      8  1.82440440
+## 552 area_537      8  1.89743650
+## 553 area_538      5  1.06546618
+## 554 area_539      4  0.71759914
+## 555 area_540      9  1.96554325
+## 556 area_541      4  0.41703770
+## 557 area_542      5  1.39475335
+## 558 area_543      6  1.51906903
+## 559 area_544      9  1.93148987
+## 560 area_545      6  1.61023344
+## 561 area_546      6  1.46909459
+## 562 area_547      6  1.46909459
+## 563 area_548      8  1.89743650
+## 564 area_549      8  1.82440440
+## 565 area_550      5  1.46624621
+## 566 area_551      1 -4.71744850
+## 567 area_552      6  1.55692379
+## 568 area_553      6  1.53341077
+## 569 area_554      3 -1.46791831
+## 570 area_555      1 -4.29483143
+## 571 area_556      2 -3.24843562
+## 572 area_557      1 -3.91585796
+## 573 area_558      8  1.82440440
+## 574 area_559      9  2.03857535
+## 575 area_560      2 -2.66915848
+## 576 area_561      5  1.34275283
+## 577 area_562      6  1.61023344
+## 578 area_563      9  2.03857535
+## 579 area_564      9  2.03857535
+## 580 area_565      8  1.89743650
+## 581 area_566      6  1.48389169
+## 582 area_567      2 -3.27975616
+## 583 area_568      2 -3.26896490
+## 584 area_569      9  1.96554325
+## 585 area_570      5  1.01936757
+## 586 area_571     10  2.17971420
+## 587 area_572      1 -5.56265132
+## 588 area_573      6  1.50029959
+## 589 area_574      2 -2.57251881
+## 590 area_575      7  1.75137229
+## 591 area_576      3 -2.18138328
+## 592 area_577      3 -2.28969521
+## 593 area_578      4 -1.27840321
+## 594 area_579      6  1.62503054
+## 595 area_580      3 -1.85210007
+## 596 area_581      6  1.61023344
+## 597 area_582      6  1.59097716
+## 598 area_583      5  1.21641108
+## 599 area_584      8  1.82440440
+## 600 area_585      5  1.39936033
+## 601 area_586      8  1.82440440
+## 602 area_587     10  2.18982192
+## 603 area_588      7  1.71731892
+## 604 area_589      3 -2.34596748
+## 605 area_590      3 -1.83865767
+## 606 area_591      2 -3.62987934
+## 607 area_592      7  1.74230614
+## 608 area_593     10  2.17971420
+## 609 area_594      1 -4.85697647
+## 610 area_595      7  1.75137229
+## 611 area_596      3 -2.41333136
+## 612 area_597      2 -3.52256876
+## 613 area_598      1 -6.75840851
+## 614 area_599      7  1.68302333
+## 615 area_600     10  2.08273644
+## 616 area_601      5  1.46463541
+## 617 area_602      8  1.82440440
+## 619 area_603      7  1.71731892
+## 620 area_604      6  1.61023344
+## 621 area_605      8  1.82440440
+## 622 area_606      4 -0.03806140
+## 623 area_607      5  1.03741747
+## 624 area_608     10  2.17971420
+## 625 area_609      7  1.64532837
+## 626 area_610      5  1.28575096
+## 627 area_611      2 -2.84718712
+## 628 area_612      7  1.70481243
+## 629 area_613     10  2.07262873
+## 630 area_614      8  1.85845777
+## 631 area_615      5  1.26737004
+## 632 area_616      6  1.61023344
+## 633 area_617     10  2.17971420
+## 634 area_618      3 -2.23437185
+## 635 area_619      9  1.96554325
+## 636 area_620      6  1.58651799
+## 637 area_621      1 -4.75487747
+## 638 area_622      4  0.88980305
+## 639 area_623      8  1.85845777
+## 640 area_624      6  1.51906903
+## 641 area_625      7  1.62615451
+## 642 area_626      8  1.82440440
+## 643 area_627      8  1.82440440
+## 644 area_628     10  2.17971420
+## 645 area_629     10  2.07262873
+## 646 area_630      8  1.82440440
+## 647 area_631      9  1.92913918
+## 648 area_632      9  1.94741094
+## 649 area_633      1 -6.30650575
+## 650 area_634      8  1.82440440
+## 651 area_635      5  1.42228283
+## 652 area_636      7  1.68203882
+## 653 area_637      6  1.50029959
+## 654 area_638      7  1.71731892
+## 655 area_639      7  1.68326554
+## 656 area_640      8  1.82440440
+## 657 area_641      6  1.61023344
+## 658 area_642      4 -0.86612089
+## 659 area_643      2 -3.11505765
+## 660 area_644     10  2.17971420
+## 661 area_645      9  2.03857535
+## 662 area_646      6  1.57618006
+## 663 area_647      8  1.78589185
+## 664 area_648      8  1.78589185
+## 665 area_649      6  1.59210113
+## 666 area_650     10  2.17971420
+## 667 area_651      5  1.25178373
+## 668 area_652      7  1.68326554
+## 669 area_653      3 -2.08000046
+## 670 area_654      1 -3.97465813
+## 671 area_655      2 -2.99772102
+## 672 area_656      5  1.44288064
+## 673 area_657      8  1.79035102
+## 674 area_658      5  1.22531743
+## 675 area_659      9  2.03857535
+## 676 area_660      6  1.47943251
+## 677 area_661      9  1.91223360
+## 678 area_662      7  1.75137229
+## 679 area_663     10  2.17971420
+## 680 area_664     10  2.07262873
+## 681 area_665      1 -6.42274717
+## 682 area_666      1 -4.05919590
+## 683 area_667      5  1.35916073
+## 684 area_668     10  2.17971420
+## 685 area_669     10  2.17971420
+## 686 area_670     10  2.17971420
+## 687 area_671     10  2.17971420
+## 688 area_672      6  1.60453669
+## 689 area_673      8  1.85845777
+## 690 area_674      5  1.24968083
+## 691 area_675      9  1.94741094
+## 692 area_676      3 -2.39193699
+## 693 area_677      9  1.96554325
+## 694 area_678      7  1.69154248
+## 695 area_679      7  1.72234261
+## 696 area_680     10  2.07262873
+## 697 area_681      2 -3.78648571
+## 698 area_682      3 -2.23836652
+## 699 area_683      2 -2.63053459
+```
+
+---
+
+### In theory, we could create an Environment Indicator with the same method, given we have the data to represent what we want this indicator to represent
+
+---
+class: inverse, center, middle
+
+# Questions?
+    </textarea>
+<style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
+<script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+<script>var slideshow = remark.create({
+"highlightStyle": "github",
+"highlightLines": true,
+"countIncrementalSlides": false
+});
+if (window.HTMLWidgets) slideshow.on('afterShowSlide', function (slide) {
+  window.dispatchEvent(new Event('resize'));
+});
+(function(d) {
+  var s = d.createElement("style"), r = d.querySelector(".remark-slide-scaler");
+  if (!r) return;
+  s.type = "text/css"; s.innerHTML = "@page {size: " + r.style.width + " " + r.style.height +"; }";
+  d.head.appendChild(s);
+})(document);
+
+(function(d) {
+  var el = d.getElementsByClassName("remark-slides-area");
+  if (!el) return;
+  var slide, slides = slideshow.getSlides(), els = el[0].children;
+  for (var i = 1; i < slides.length; i++) {
+    slide = slides[i];
+    if (slide.properties.continued === "true" || slide.properties.count === "false") {
+      els[i - 1].className += ' has-continuation';
+    }
+  }
+  var s = d.createElement("style");
+  s.type = "text/css"; s.innerHTML = "@media print { .has-continuation { display: none; } }";
+  d.head.appendChild(s);
+})(document);
+// delete the temporary CSS (for displaying all slides initially) when the user
+// starts to view slides
+(function() {
+  var deleted = false;
+  slideshow.on('beforeShowSlide', function(slide) {
+    if (deleted) return;
+    var sheets = document.styleSheets, node;
+    for (var i = 0; i < sheets.length; i++) {
+      node = sheets[i].ownerNode;
+      if (node.dataset["target"] !== "print-only") continue;
+      node.parentNode.removeChild(node);
+    }
+    deleted = true;
+  });
+})();
+// add `data-at-shortcutkeys` attribute to <body> to resolve conflicts with JAWS
+// screen reader (see PR #262)
+(function(d) {
+  let res = {};
+  d.querySelectorAll('.remark-help-content table tr').forEach(tr => {
+    const t = tr.querySelector('td:nth-child(2)').innerText;
+    tr.querySelectorAll('td:first-child .key').forEach(key => {
+      const k = key.innerText;
+      if (/^[a-z]$/.test(k)) res[k] = t;  // must be a single letter (key)
+    });
+  });
+  d.body.setAttribute('data-at-shortcutkeys', JSON.stringify(res));
+})(document);
+(function() {
+  "use strict"
+  // Replace <script> tags in slides area to make them executable
+  var scripts = document.querySelectorAll(
+    '.remark-slides-area .remark-slide-container script'
+  );
+  if (!scripts.length) return;
+  for (var i = 0; i < scripts.length; i++) {
+    var s = document.createElement('script');
+    var code = document.createTextNode(scripts[i].textContent);
+    s.appendChild(code);
+    var scriptAttrs = scripts[i].attributes;
+    for (var j = 0; j < scriptAttrs.length; j++) {
+      s.setAttribute(scriptAttrs[j].name, scriptAttrs[j].value);
+    }
+    scripts[i].parentElement.replaceChild(s, scripts[i]);
+  }
+})();
+(function() {
+  var links = document.getElementsByTagName('a');
+  for (var i = 0; i < links.length; i++) {
+    if (/^(https?:)?\/\//.test(links[i].getAttribute('href'))) {
+      links[i].target = '_blank';
+    }
+  }
+})();
+// adds .remark-code-has-line-highlighted class to <pre> parent elements
+// of code chunks containing highlighted lines with class .remark-code-line-highlighted
+(function(d) {
+  const hlines = d.querySelectorAll('.remark-code-line-highlighted');
+  const preParents = [];
+  const findPreParent = function(line, p = 0) {
+    if (p > 1) return null; // traverse up no further than grandparent
+    const el = line.parentElement;
+    return el.tagName === "PRE" ? el : findPreParent(el, ++p);
+  };
+
+  for (let line of hlines) {
+    let pre = findPreParent(line);
+    if (pre && !preParents.includes(pre)) preParents.push(pre);
+  }
+  preParents.forEach(p => p.classList.add("remark-code-has-line-highlighted"));
+})(document);</script>
+
+<script>
+slideshow._releaseMath = function(el) {
+  var i, text, code, codes = el.getElementsByTagName('code');
+  for (i = 0; i < codes.length;) {
+    code = codes[i];
+    if (code.parentNode.tagName !== 'PRE' && code.childElementCount === 0) {
+      text = code.textContent;
+      if (/^\\\((.|\s)+\\\)$/.test(text) || /^\\\[(.|\s)+\\\]$/.test(text) ||
+          /^\$\$(.|\s)+\$\$$/.test(text) ||
+          /^\\begin\{([^}]+)\}(.|\s)+\\end\{[^}]+\}$/.test(text)) {
+        code.outerHTML = code.innerHTML;  // remove <code></code>
+        continue;
+      }
+    }
+    i++;
+  }
+};
+slideshow._releaseMath(document);
+</script>
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+(function () {
+  var script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.src  = 'https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-MML-AM_CHTML';
+  if (location.protocol !== 'file:' && /^https?:/.test(script.src))
+    script.src  = script.src.replace(/^https?:/, '');
+  document.getElementsByTagName('head')[0].appendChild(script);
+})();
+</script>
+  </body>
+</html>

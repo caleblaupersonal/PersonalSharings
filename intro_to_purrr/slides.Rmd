@@ -1,0 +1,736 @@
+---
+title: "DP&A Technical Session"
+subtitle: "Introduction to Purrr"
+author: "Caleb Lau"
+institute: "Ministry for the Environment"
+date: "TBC"
+output:
+  xaringan::moon_reader:
+    seal: true
+    css: xaringan-themer.css
+    lib_dir: libs
+    nature:
+      highlightStyle: github
+      highlightLines: true
+      countIncrementalSlides: false
+---
+
+
+```{r setup, include=FALSE, warning=FALSE}
+
+library(tidyverse)
+library(rlang)
+library(xaringanthemer)
+style_mono_accent(
+  base_color = "#1B556B",
+  header_font_google = google_font("Merriweather"),
+  text_font_google   = google_font("Lato", "300", "300i"),
+  code_font_google   = google_font("Fira Mono")
+)
+options(htmltools.dir.version = FALSE)
+```
+
+
+---
+class: center, middle
+
+# purrr package
+
+### An Alternative Approach to Iteration
+
+`purrr` enhances R’s functional programming (FP) toolkit by providing a complete and consistent set of tools for working with functions and vectors
+
+
+```{r}
+library(tidyverse)
+# library(purrr)
+```
+
+???
+
+- Presenter disclaimer
+- I am an experienced user on the main functions, many other useful tools still learning
+- cant see chat or your face when presenting in MS teams
+- Part of tidyverse default
+
+---
+
+# Outline
+
+### 1. Foreword- Functional Programming
+
+### 2. What Can purrr Do?
+
+### 3. Meeting the Wider Family
+
+### 4. Passing Additional Function Arguments 
+
+### 5. A Glimpse of Other Functionalities
+
+### 6. Questions and Discussions
+
+???
+
+A lot to cover, first two heaviest
+Save your questions to the end
+
+---
+class: inverse, middle
+
+# 1. Prerequisite concepts
+- Iteration
+  + Recycling rule
+- Functional Programming
+  + First class functions
+  + Pure functions
+
+---
+
+## Iteration
+
+Say we have a vector
+```{r iter-eg-data, eval=FALSE}
+x <- c(1, 2, 3, 4, 5, 6)
+```
+
+And we want to multiply every element in the vector by 10
+
+--
+
+An intuitive way of doing this is
+```{r iter-eg-disp, eval=FALSE}
+for (i in seq_along(x)){
+  x[i] * 10
+}
+```
+
+--
+
+```{r iter-eg, echo=FALSE}
+x <- c(1, 2, 3, 4, 5, 6)
+for (i in seq_along(x)){
+  cat(
+    x[i] * 10
+    , sep = "\n")
+}
+
+```
+
+---
+
+## Iteration
+### Concept 1: Recycling Rule
+
+Alternatively, one could simply
+```{r iter-ex1-disp, eval=FALSE, echo=FALSE}
+x <- c(1, 2, 3, 4, 5, 6)
+x * 10
+```
+
+--
+
+```{r iter-ex1}
+x <- c(1, 2, 3, 4, 5, 6)
+x * 10
+```
+
+--
+
+[R for Data Science- Chapter 27](https://r4ds.hadley.nz/iteration.html)
+Iteration in R generally tends to look rather different from other programming languages because so much of it is **implicit** and we get it for free. 
+
+???
+
+From an ease of use perspective, it is beneficial
+So does it align with mathematical notations
+There are downsides however
+
+---
+
+## Iteration
+### Concept 1: Recycling Rule
+
+Implicit behaviors could be problematic, especially if one is not aware of them.
+
+Say we continue the example by
+```{r iter-ex2-disp, eval=FALSE}
+x * c(10, 100)
+x * c(10, 100, 1000)
+x * c(10, 100, 1000, 10000)
+```
+
+--
+
+```{r iter-ex2, echo=FALSE}
+x <- c(1, 2, 3, 4, 5, 6)
+x * c(10, 100)
+x * c(10, 100, 1000)
+x * c(10, 100, 1000, 10000)
+```
+
+???
+
+Final case raises a warning, which is helpful
+The real problem is, if we arent aware about the length of x
+so ... Blessing and a curse
+
+---
+
+## Functional Programming
+### Concept 2: First-Class Functions
+
+[Advanced R- Functional Programming Introduction](https://adv-r.hadley.nz/fp.html)  
+Functions that behave like any other data structure.  
+In R, this means that you can do many of the things with a function that you can do with a vector:   
+you can 
+- assign them to variables, 
+- store them in lists, 
+- **pass them as arguments to other functions**, 
+- create them inside functions, 
+- and even return them as the result of a function.
+
+---
+
+## Functional Programming
+### Concept 2: First-Class Functions
+
+```{r fp-fcf-eg-disp, eval=FALSE}
+g <- function(fn, x){fn(x)}
+g(fn = sum, x = c(1, 2, 3))
+g(fn = mean, x = c(1, 2, 3))
+```
+
+--
+
+```{r fp-fcf-eg, echo=FALSE}
+g <- function(fn, x){fn(x)}
+g(fn = sum, x = c(1, 2, 3))
+g(fn = mean, x = c(1, 2, 3))
+```
+
+---
+
+## Functional Programming
+### Concept 3: Pure Functions (NOT)
+
+#### Condition A - the output (of the function) only depends on the input
+```{r fp-pf-c1}
+# example of a NOT pure function
+runif(1)
+```
+Functions like `runif`, `Sys.time` and `read.csv` **NOT pure**
+
+???
+
+Inconsistent returns
+or read you cannot empirically derive the output just by looking at the code
+
+---
+
+## Functional Programming
+### Concept 3: Pure Functions (NOT)
+
+#### Condition B - the function has no **side-effects**
+```{r fp-pf-c2}
+# example of NOT pure function
+write.csv(mtcars, "mtcars.csv")
+x <- 1
+print(1)
+```
+
+Functions like `print`, `write.csv` and `<-` changes the state of the screen display,  writes to disk, and changing the value of a global variable. These functions are usually not written in R. 
+
+???
+
+Does not change the landscape so you do not need to be worried about running the code
+
+---
+
+## Functional Programming
+### Concept 3: Pure Functions (NOT)
+
+#### Condition C - the function is **idempotent**
+```{r fp-pf-c3}
+# example of NOT pure function
+runif(runif(runif(runif(1))))
+```
+
+The output of a repeated call is different to the output of calling it once.
+
+---
+
+## Functional Programming
+### Concept 3: Pure Functions - YES
+
+```{r fp-pf-eg}
+toupper(c("a", "b", "c")) == toupper(toupper(toupper(toupper(c("a", "b", "c")))))
+sum(1, 2) == sum(sum(sum(sum(1, 2))))
+```
+
+Condition 1- Output only depends on input  
+Condition 2- No side effects  
+Condition 3- Is idempotent  
+
+---
+class: middle
+
+# End of Foreword
+
+Now that we understand the concepts of
+- Recycling rule
+- First class functions
+- Pure functions
+
+Generally, we would like to keep things tidy by
+- avoiding reliance on implicit recycling
+- make use of first class function properties where suitable
+- keep custom functions pure and simple
+
+These could guide us to a more delightful **functional programming** experience
+
+> Now we are ready to look into `purrr` functions!
+
+---
+class: inverse, center, middle
+
+# 2. What Can purrr Do?
+
+---
+
+Let's motivate ourselves with an example.
+
+Say we want to calculate some the sum for each column of a dataframe
+```{r compare-loop-map-data}
+head(mtcars)
+```
+
+---
+Intuitively, one could simply loop through each column
+```{r compare-loop-map-base-case-disp, eval=FALSE}
+for (col in names(mtcars)){
+    sum(mtcars[[col]]) #<<
+}
+```
+```{r compare-loop-map-base-case, echo=FALSE}
+for (col in names(mtcars)){
+  print(
+    sum(mtcars[[col]]) #<<
+    )
+}
+```
+
+--
+
+> What if say we not only want the sum, but the median,
+and the max, and the mode ... ?
+
+---
+We could generalise our code by turning it into a function!
+
+```{r compare-loop-map-base-case-fn-disp, eval=FALSE}
+sum_each_col = function(fn){
+  for (col in names(mtcars)){
+    fn(mtcars[[col]]) #<<
+  }
+}
+```
+
+.pull-left[
+```{r compare-loop-map-use-1-disp, eval=FALSE}
+sum_each_col(sum)
+```
+
+```{r compare-loop-map-use-1, echo=FALSE}
+sum_each_col = function(fn){
+  for (col in names(mtcars)){
+    print(
+      fn(mtcars[[col]])
+    )
+  }
+}
+sum_each_col(sum)
+```
+]
+
+.pull-right[
+```{r compare-loop-map-use-2-disp, eval=FALSE}
+sum_each_col(median)
+```
+```{r compare-loop-map-use-2, echo=FALSE}
+sum_each_col = function(fn){
+  for (col in names(mtcars)){
+    print(
+      fn(mtcars[[col]])
+    )
+  }
+}
+sum_each_col(median)
+```
+]
+
+--
+
+Sounds tedious?
+
+???
+
+note using first class function's passing into another function as argument feature
+
+---
+
+This is where `purrr::map` comes in handy!
+
+--
+
+To perform the same task as we did, one could simply code
+
+.pull-left[
+```{r map-eg-1}
+map(.x = mtcars, .f = sum)
+```
+]
+
+.pull-right[
+```{r map-eg-2}
+mtcars %>% map(mean)
+```
+]
+
+??? 
+
+LHS and RHS same thing showing different way of coding
+Things to note:
+1. same number results as prev slide, retained metadata- good
+2. the prefix '.' to avoid arg name clashing
+3. the need to bind back `list_rbind()`
+
+---
+
+A great visual representation of what we just did
+![](./img/map-list.png)
+Image source: https://adv-r.hadley.nz/functionals.html
+
+???
+
+View as transposed dataframe
+
+---
+
+To put it simply, `map` takes a vector and a function, calls the function once for each element of the vector, and returns the results in a list.
+
+![](./img/map.png)
+
+???
+
+Can see this way bc dataframe is essentially as list of vectors
+View as a list of anything
+Lets ignore the differences between vector and a list for now
+
+---
+
+A simpler case would be
+```{r map-eg-3}
+power_of_two = function(x) x ^ 2 
+c(1, 2, 3) %>% map(power_of_two)
+```
+
+---
+
+It also supports anonymous (lambda) functions
+
+--
+
+Representing as a **recipe** syntax
+.pull-left[
+```{r map-eg-3-lambda-1}
+c(1, 2, 3) %>% map(~ .x ^ 2)
+```
+]
+
+--
+
+.pull-right[
+Or, using the new syntax (since version 4.1.0)
+```{r map-eg-3-lambda-2}
+c(1, 2, 3) %>% map(\(x) x ^ 2)
+```
+]
+
+???
+
+Personally prefer using recipe, so I can be clear on what happens to which argument
+
+---
+
+class: inverse, middle, center
+# 3. Meeting the Wider Family
+
+---
+
+Introducing the first cousin of `map`...
+
+--
+
+`map2`
+
+```{r map2-eg}
+map2(.x = c(1, 2, 3),
+     .y = c(7, 7, 7),
+     .f = sum
+     )
+```
+
+--
+
+> What if we want to input four arguments?
+
+---
+
+# pmap
+
+```{r pmap-eg}
+pmap(.l = list(c(1, 2, 3),
+               c(" - ", " ~ ", " > "),
+               c(1e4, 8e-2, 3e1),
+               Sys.time()),
+     .f = paste0
+     )
+```
+
+???
+
+Recycling rule applies, so be careful
+
+---
+
+# walk
+
+.pull-left[
+```{r walk-eg1}
+c(1, 2, 3, 4) %>% map(print)
+```
+]
+.pull-right[
+```{r walk-eg2}
+c(1, 2, 3, 4) %>% walk(print)
+```
+]
+
+???
+
+Side effects
+
+---
+
+# map_  suffix
+.pull-left[
+```{r map-suffix-eg1}
+x = c("a", "b", "c")
+map(x, toupper)
+```
+]
+
+.pull-right[
+```{r map-suffix-eg2}
+map_chr(x, toupper)
+# map_dfr(list(mtcars, iris), ~select(.x, 1))
+```
+]
+
+---
+
+# the i prefix
+
+.pull-left[
+```{r i-prefix-eg1}
+x = list(A = "a", B = "b", C = "c")
+map2(.x = x, .y = names(x), paste0)
+```
+]
+
+.pull-right[
+```{r i-prefix-eg2}
+imap(x, paste0)
+```
+]
+
+---
+
+# reduce, accumulate
+
+```{r reduce-eg}
+c(1, 2, 3, 4) %>% reduce(`*`) 
+c(1, 2, 3, 4) %>% accumulate(`*`) 
+```
+
+![](./img/reduce.png)
+
+Doing things sequentially, esp useful for `_joins`
+
+???
+
+Remember I mentioned a couple of times, map-reduce?
+Turned into cummulative sum function
+Think about how it relates to concept of idempotent
+
+
+---
+
+class: inverse, middle, center
+# 4. Passing Additional Function Arguments 
+
+---
+
+The most intuitive way is to create a custom wrapper function
+```{r add-arg-eg-1}
+my_sum = function(x, y) sum(x, y, na.rm = TRUE) #<<
+
+map2(.x = c(1, NA, 3),
+     .y = c(NA, 7, 7),
+     .f = my_sum #<<
+     )
+```
+
+---
+
+Another way is to wrap it up in an anonymous function in `map`
+
+```{r add-arg-eg-2}
+map2(.x = c(1, NA, 3),
+     .y = c(NA, 7, 7),
+     .f = ~sum(.x, .y, na.rm = TRUE) #<<
+     )
+```
+
+???
+
+Personal preferance if fits into one line
+
+---
+
+Yet another, to utilise `...` argument provided
+
+```{r add-arg-eg-3}
+map2(.x = c(1, NA, 3),
+     .y = c(NA, 7, 7),
+     .f = sum,  #<<
+     na.rm = TRUE  #<<
+     )
+```
+
+---
+
+class: inverse, center, middle
+# 4. A Glimpse of Other Functionalities
+
+---
+
+# every, some, none predicates
+
+```{r predicate-eg}
+x = list(c(1, 2),
+         c(NA, 4),
+         c("a", "b"))
+every(x, is.character)
+some(x, is.character)
+none(x, is.character)
+```
+
+---
+
+# list_transpose for turning a vector inside out
+
+.pull-left[
+```{r list_transpose-eg1}
+x = list(list(a = 1, b = 2), 
+         list(a = 3, b = 4), 
+         list(a = 5, b = 6))
+x
+```
+]
+
+.pull-left[
+```{r list_transpose-eg2}
+list_transpose(x)
+```
+]
+
+---
+
+# pluck and chuck for accessing elements
+
+.pull-left[
+```{r pluck-chuck-eg1}
+x = list(A = "a", B = list(A = NA, B = list(A = 1, B = 2)))
+x[[2]][[2]][[1]]
+x[[c(2, 2, 1)]]
+```
+]
+
+.pull-right[
+```{r pluck-chuck-eg2}
+pluck(x, 2, 2, 1)
+chuck(x, 2, 2, 1)
+```
+]
+
+---
+
+# pluck and chuck for accessing elements
+
+.pull-left[
+```{r pluck-chuck-eg3, error=TRUE}
+x[[3]]
+```
+]
+
+.pull-right[
+```{r pluck-chuck-eg4, error=TRUE}
+pluck(x, 3)
+chuck(x, 3)
+```
+]
+
+---
+
+# safely for capturing errors
+
+.pull-left[
+```{r safely-eg1, error=TRUE}
+x = list(c(1, 2),
+         "mistake")
+map(x, sum)
+```
+]
+
+.pull-right[
+```{r safely-eg2}
+map(x, safely(sum))
+```
+]
+
+???
+
+so that fine cases are not affected
+
+---
+class: center, middle
+
+# ... and SO MUCH MORE
+
+
+---
+
+# Questions and Discussions   
+1. What stood out to you? Or what do you Like/ Disliked
+2. What are the benefits of using `map` as opposed to loops? What about using other functions within `purrr`?
+3. What existing projects can benefit from adapting functional programming concepts?
+
+---
+class: inverse, center, middle
+
+# Thank you
+
+???
+
+Questions, Comments, Feedback welcomed
