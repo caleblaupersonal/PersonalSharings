@@ -23,7 +23,7 @@
 *.jpg
 *.jpeg
 *.pdf
-*.png
+#*.png
 *.ps 
 *.tif
 *.wmf
